@@ -44,14 +44,14 @@ export default function PhotoPicker({ open, title, photos, usedIds, onPick, onAd
       ref={ref}
       onClose={onClose}
       aria-labelledby="picker-title"
-      className="m-auto h-[min(88dvh,760px)] w-[min(96vw,880px)] max-w-none rounded-2xl bg-papel p-0 text-tinta shadow-2xl"
+      className="m-auto h-[min(88dvh,760px)] w-[min(96vw,880px)] max-w-none rounded-xl bg-papel p-0 text-tinta shadow-2xl"
     >
       <div className="flex h-full flex-col">
         <header className="flex items-center gap-3 border-b border-linea px-4 py-3 sm:px-6">
           <h2 id="picker-title" className="font-display text-xl font-bold">
             {title}
           </h2>
-          <button type="button" onClick={onClose} className="ml-auto min-h-11 rounded-full px-4 text-sm font-semibold hover:bg-crema">
+          <button type="button" onClick={onClose} className="ml-auto min-h-11 rounded-lg px-4 text-sm font-semibold hover:bg-crema">
             Cerrar
           </button>
         </header>
@@ -69,7 +69,7 @@ export default function PhotoPicker({ open, title, photos, usedIds, onPick, onAd
               role="tab"
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={`min-h-11 rounded-full px-4 text-sm font-semibold ${tab === id ? "bg-tinta text-papel" : "hover:bg-crema"}`}
+              className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${tab === id ? "bg-tinta text-papel" : "hover:bg-crema"}`}
             >
               {label}
             </button>

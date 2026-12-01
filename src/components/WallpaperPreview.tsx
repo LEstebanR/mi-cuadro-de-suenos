@@ -79,7 +79,7 @@ export default function WallpaperPreview({ open, board, format, photos, images, 
           type="button"
           onClick={onClose}
           aria-label="Cerrar vista previa"
-          className="fixed top-4 right-4 grid size-11 place-items-center rounded-full bg-white/15 text-white backdrop-blur hover:bg-white/25"
+          className="fixed top-4 right-4 grid size-11 place-items-center rounded-lg bg-white/15 text-white hover:bg-white/25"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
             <path d="M6 6l12 12M18 6 6 18" />

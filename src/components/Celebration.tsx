@@ -40,7 +40,7 @@ export default function Celebration({ open, onClose }: { open: boolean; onClose:
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       aria-labelledby="feliz-title"
-      className="m-auto w-[min(94vw,520px)] max-w-none overflow-hidden rounded-3xl bg-transparent p-0 shadow-2xl"
+      className="m-auto w-[min(94vw,520px)] max-w-none overflow-hidden rounded-xl bg-transparent p-0 shadow-2xl"
     >
       <div
         className="relative overflow-hidden px-6 pt-10 pb-7 text-center"
@@ -105,7 +105,7 @@ export default function Celebration({ open, onClose }: { open: boolean; onClose:
           type="button"
           autoFocus
           onClick={onClose}
-          className="relative mt-5 min-h-12 rounded-full bg-tinta px-7 font-semibold text-papel hover:bg-tinta/85"
+          className="relative mt-5 min-h-12 rounded-lg bg-tinta px-7 font-semibold text-papel hover:bg-tinta/85"
         >
           ¡Gracias!
         </button>

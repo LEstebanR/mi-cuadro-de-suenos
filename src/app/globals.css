@@ -6,15 +6,16 @@
 @import "@fontsource/special-elite";
 
 @theme {
-  --color-crema: #f4ecdd;
-  --color-papel: #fbf7ef;
+  /* mesa de trabajo: gris cálido muy claro y liso; el collage es lo único con color */
+  --color-crema: oklch(0.955 0.004 80);
+  --color-papel: oklch(0.99 0.002 80);
   --color-kraft: #d9c5a3;
-  --color-tinta: #2a2118;
-  --color-tinta-suave: #5c4d3c;
+  --color-tinta: oklch(0.25 0.014 60);
+  --color-tinta-suave: oklch(0.47 0.014 60);
   --color-tomate: #b8361f;
   --color-tomate-oscuro: #922a17;
   --color-mostaza: #e3a92b;
-  --color-linea: #e2d5bf;
+  --color-linea: oklch(0.885 0.006 80);
   --font-sans: "Archivo Variable", system-ui, sans-serif;
   --font-display: "Fraunces Variable", Georgia, serif;
 }
@@ -63,11 +64,9 @@ dialog::backdrop {
   .vapor { animation: none; }
 }
 
-/* ---------- superficie de la app: crema con puntos muy tenues ---------- */
+/* ---------- superficie de la app: mesa lisa, sin textura ---------- */
 body {
   background-color: var(--color-crema);
-  background-image: radial-gradient(rgb(42 33 24 / 0.07) 1px, transparent 1px);
-  background-size: 22px 22px;
 }
 
 /* logotipo: recorte de papel */
@@ -90,7 +89,7 @@ body {
 }
 .panel-in { animation: panel-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .sheet-in { animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-.menu-in { animation: pop-in 150ms ease-out; transform-origin: top; }
+.menu-in { animation: pop-in 150ms ease-out; }
 .toast-in { animation: pop-in 180ms ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .panel-in, .sheet-in, .menu-in, .toast-in { animation: none; }

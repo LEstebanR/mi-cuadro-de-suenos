@@ -247,7 +247,7 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
       tabIndex={0}
       role="img"
       aria-label={`Vista previa del cuadro (${format === "vertical" ? "vertical para celular" : "horizontal"}). Arrastra fotos y textos para moverlos y la manija de la esquina para cambiar su tamaño. Con el teclado: flechas para mover, + y − para el tamaño.`}
-      className={`block h-auto w-full max-w-full touch-pan-y touch-pinch-zoom select-none sm:max-h-[80dvh] sm:w-auto sm:rounded-md sm:shadow-[0_24px_60px_-28px_rgba(42,33,24,0.6)] lg:max-h-[calc(100dvh-190px)] ${readOnly ? "cursor-default" : "cursor-grab active:cursor-grabbing"}`}
+      className={`block h-auto w-full max-w-full touch-pan-y touch-pinch-zoom select-none sm:max-h-[80dvh] sm:w-auto sm:rounded-sm sm:shadow-[0_10px_28px_-14px_rgba(42,33,24,0.45)] lg:max-h-[calc(100dvh-190px)] ${readOnly ? "cursor-default" : "cursor-grab active:cursor-grabbing"}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}

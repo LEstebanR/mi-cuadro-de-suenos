@@ -424,15 +424,15 @@ export default function DreamBoardApp() {
   };
 
   /* ---------- interfaz ---------- */
-  const btn = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors";
-  const btnGhost = `${btn} bg-white/70 text-tinta shadow-[0_1px_2px_rgba(42,33,24,0.08)] hover:bg-white`;
-  const btnPrimary = `${btn} bg-tomate px-5 text-papel shadow-[0_6px_16px_-8px_rgba(184,54,31,0.7)] hover:bg-tomate-oscuro disabled:opacity-60`;
+  const btn = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold transition-colors";
+  const btnGhost = `${btn} border border-linea bg-papel text-tinta hover:bg-white`;
+  const btnPrimary = `${btn} bg-tomate px-5 text-papel hover:bg-tomate-oscuro disabled:opacity-60`;
   const iconTool =
-    "grid size-10 place-items-center rounded-full text-tinta-suave transition-colors hover:bg-white/70 hover:text-tinta disabled:opacity-30 disabled:hover:bg-transparent";
+    "grid size-10 place-items-center rounded-lg text-tinta-suave transition-colors hover:bg-papel hover:text-tinta disabled:opacity-30 disabled:hover:bg-transparent";
   const currentBg = BACKGROUNDS.find((x) => x.id === (board.background ?? "carton")) ?? BACKGROUNDS[0];
 
   const formatSwitch = (
-    <div role="radiogroup" aria-label="Formato" className="flex rounded-full bg-tinta/[0.06] p-1">
+    <div role="radiogroup" aria-label="Formato" className="flex rounded-lg border border-linea bg-papel p-0.5">
       {(
         [
           ["vertical", "Celular", <PhoneIcon key="p" />],
@@ -447,7 +447,7 @@ export default function DreamBoardApp() {
           aria-label={label}
           title={label}
           onClick={() => setFormat(f)}
-          className={`flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors ${format === f ? "bg-white text-tinta shadow-sm" : "text-tinta-suave hover:text-tinta"}`}
+          className={`flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-semibold transition-colors ${format === f ? "bg-tinta text-papel" : "text-tinta-suave hover:text-tinta"}`}
         >
           {icon}
           <span className="hidden sm:inline">{label}</span>
@@ -468,9 +468,9 @@ export default function DreamBoardApp() {
             aria-checked={on}
             data-close
             onClick={() => setBoard((b) => ({ ...b, background: bg.id }))}
-            className="flex flex-col items-center gap-1 rounded-xl p-1.5 text-[11px] text-tinta-suave hover:bg-white"
+            className="flex flex-col items-center gap-1 rounded-md p-1.5 text-xs text-tinta-suave hover:bg-white"
           >
-            <span style={{ background: bg.swatch }} className={`size-9 rounded-full shadow-inner ring-1 ring-black/10 ${on ? "outline-2 outline-offset-2 outline-tomate" : ""}`} />
+            <span style={{ background: bg.swatch }} className={`size-9 rounded-full ring-1 ring-black/10 ${on ? "outline-2 outline-offset-2 outline-tinta" : ""}`} />
             {bg.label}
           </button>
         );
@@ -520,7 +520,7 @@ export default function DreamBoardApp() {
       </header>
 
       {/* ---- barra de herramientas ---- */}
-      <div className="sticky top-0 z-30 -mx-2 mb-3 flex items-center gap-2 bg-crema/85 px-2 py-2 backdrop-blur-md sm:mx-0 sm:px-0 lg:static lg:bg-transparent lg:py-0 lg:backdrop-blur-none">
+      <div className="sticky top-0 z-30 -mx-2 mb-3 flex items-center gap-2 border-b border-linea bg-crema px-2 py-2 sm:mx-0 sm:px-0 lg:static lg:border-0 lg:bg-transparent lg:py-0">
         {formatSwitch}
         {/* fondo: en escritorio un menú propio; en celular vive en «⋯» */}
         <div className="hidden lg:block">
@@ -554,10 +554,10 @@ export default function DreamBoardApp() {
           <div className="lg:hidden">
           <Menu label="Más opciones" align="end" className={iconTool} trigger={<DotsIcon />}>
             <div className="flex gap-1 px-1 pb-1">
-              <button type="button" data-close className={`${iconTool} flex-1 rounded-xl`} onClick={history.undo} disabled={!history.canUndo} aria-label="Deshacer">
+              <button type="button" data-close className={`${iconTool} flex-1`} onClick={history.undo} disabled={!history.canUndo} aria-label="Deshacer">
                 <UndoIcon />
               </button>
-              <button type="button" data-close className={`${iconTool} flex-1 rounded-xl`} onClick={history.redo} disabled={!history.canRedo} aria-label="Rehacer">
+              <button type="button" data-close className={`${iconTool} flex-1`} onClick={history.redo} disabled={!history.canRedo} aria-label="Rehacer">
                 <UndoIcon flip />
               </button>
             </div>
@@ -602,7 +602,7 @@ export default function DreamBoardApp() {
         {goalsOpen || !hasGoals ? (
           <section
             aria-labelledby="goals-title"
-            className={`order-2 rounded-3xl bg-papel/80 p-4 shadow-[0_1px_3px_rgba(42,33,24,0.08)] sm:p-5 lg:order-none lg:max-h-full lg:w-[300px] lg:shrink-0 lg:overflow-y-auto ${hasGoals ? "" : "order-1"} ${selected ? "lg:hidden" : ""}`}
+            className={`order-2 rounded-xl border border-linea bg-papel p-4 sm:p-5 lg:order-none lg:max-h-full lg:w-[300px] lg:shrink-0 lg:overflow-y-auto ${hasGoals ? "" : "order-1"} ${selected ? "lg:hidden" : ""}`}
           >
             <div className="flex items-center gap-2">
               <h2 id="goals-title" className="font-display text-lg font-bold">
@@ -626,7 +626,7 @@ export default function DreamBoardApp() {
                   onChange={(e) => setDraft(e.target.value)}
                   rows={7}
                   placeholder={EXAMPLES}
-                  className="w-full resize-y rounded-2xl bg-white p-3.5 leading-relaxed shadow-inner ring-1 ring-black/5 placeholder:text-tinta-suave/50 focus:ring-tinta/20"
+                  className="w-full resize-y rounded-lg border border-linea bg-white p-3 leading-relaxed placeholder:text-tinta-suave/60"
                 />
                 <div className="flex flex-wrap gap-1.5" aria-label="Ideas para empezar">
                   {EXAMPLE_GOALS.filter((x) => !draftLines.includes(x)).slice(0, 6).map((x) => (
@@ -662,7 +662,7 @@ export default function DreamBoardApp() {
                     return (
                       <li
                         key={g.id}
-                        className={`group/row relative flex items-center gap-2 rounded-2xl py-1 pr-1 pl-1 transition-colors ${selectedId === g.id ? "bg-white shadow-sm" : "hover:bg-white/60"}`}
+                        className={`group/row relative flex items-center gap-2 rounded-lg py-1 pr-1 pl-1 transition-colors ${selectedId === g.id ? "bg-white outline-1 outline-linea" : "hover:bg-white"}`}
                       >
                         <button
                           type="button"
@@ -672,7 +672,7 @@ export default function DreamBoardApp() {
                           }}
                           aria-label={`Cambiar foto del propósito ${i + 1}`}
                           title="Cambiar foto"
-                          className="group relative size-10 shrink-0 overflow-hidden rounded-xl bg-kraft"
+                          className="group relative size-10 shrink-0 overflow-hidden rounded-md bg-kraft"
                         >
                           {thumb && (
                             // eslint-disable-next-line @next/next/no-img-element
@@ -693,7 +693,7 @@ export default function DreamBoardApp() {
                           className="min-h-10 min-w-0 flex-1 truncate rounded-lg bg-transparent px-1 text-sm focus:bg-white focus:outline-none"
                         />
                         {/* en escritorio las acciones aparecen al pasar el mouse, sin quitarle ancho al texto */}
-                        <div className="flex items-center lg:pointer-events-none lg:absolute lg:inset-y-1 lg:right-1 lg:rounded-xl lg:bg-white lg:pl-1 lg:opacity-0 lg:shadow-[-12px_0_12px_-4px_white] lg:transition-opacity lg:group-focus-within/row:pointer-events-auto lg:group-focus-within/row:opacity-100 lg:group-hover/row:pointer-events-auto lg:group-hover/row:opacity-100">
+                        <div className="flex items-center lg:pointer-events-none lg:absolute lg:inset-y-1 lg:right-1 lg:rounded-md lg:bg-white lg:pl-1 lg:opacity-0 lg:shadow-[-12px_0_12px_-4px_white] lg:transition-opacity lg:group-focus-within/row:pointer-events-auto lg:group-focus-within/row:opacity-100 lg:group-hover/row:pointer-events-auto lg:group-hover/row:opacity-100">
                         <button type="button" aria-label={`Subir propósito ${i + 1}`} title="Subir" className={mini} disabled={i === 0} onClick={() => setBoard((b) => moveGoal(b, g.id, -1))}>
                           <ArrowIcon />
                         </button>
@@ -711,7 +711,7 @@ export default function DreamBoardApp() {
 
                 {goals.length < MAX_GOALS && (
                   <form
-                    className="flex items-center gap-1 rounded-2xl bg-white/70 p-1 pl-3 shadow-inner ring-1 ring-black/5"
+                    className="flex items-center gap-1 rounded-lg border border-linea bg-white p-1 pl-3"
                     onSubmit={(e) => {
                       e.preventDefault();
                       addGoal();
@@ -725,7 +725,7 @@ export default function DreamBoardApp() {
                       maxLength={120}
                       className="min-h-9 min-w-0 flex-1 bg-transparent text-sm focus:outline-none"
                     />
-                    <button type="submit" className="grid size-9 place-items-center rounded-xl bg-tinta text-papel disabled:opacity-30" disabled={!newGoal.trim()} aria-label="Agregar propósito">
+                    <button type="submit" className="grid size-9 place-items-center rounded-md bg-tinta text-papel disabled:opacity-30" disabled={!newGoal.trim()} aria-label="Agregar propósito">
                       <PlusIcon />
                     </button>
                   </form>
@@ -755,7 +755,7 @@ export default function DreamBoardApp() {
           <button
             type="button"
             onClick={() => setGoalsOpen(true)}
-            className={`order-2 hidden shrink-0 flex-col items-center gap-2 rounded-3xl bg-papel/80 px-2.5 py-4 text-tinta-suave shadow-[0_1px_3px_rgba(42,33,24,0.08)] hover:text-tinta lg:order-none ${selected ? "" : "lg:flex"}`}
+            className={`order-2 hidden shrink-0 flex-col items-center gap-2 rounded-xl border border-linea bg-papel px-2.5 py-4 text-tinta-suave hover:text-tinta lg:order-none ${selected ? "" : "lg:flex"}`}
             aria-label={`Mostrar propósitos (${goals.length})`}
             title="Mostrar propósitos"
           >
@@ -779,7 +779,7 @@ export default function DreamBoardApp() {
             />
           )}
           {showDemo && (
-            <span className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-tinta/80 px-3 py-1 text-xs font-semibold text-papel backdrop-blur">
+            <span className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-tinta px-3 py-1 text-xs font-semibold text-papel">
               Ejemplo · escribe tus propósitos para crear el tuyo
             </span>
           )}
@@ -903,16 +903,16 @@ interface PanelProps {
 function ElementPanel({ el, variant, onDone, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText, onToggleLabel, onCutout, onTogglePlain }: PanelProps) {
   const shell =
     variant === "desktop" // columna izquierda en escritorio
-      ? "panel-in hidden max-h-full w-[300px] shrink-0 overflow-y-auto rounded-3xl bg-papel/90 p-4 shadow-[0_1px_3px_rgba(42,33,24,0.08)] lg:block"
-      : "sheet-in fixed inset-x-0 bottom-0 z-40 max-h-[72dvh] overflow-y-auto rounded-t-3xl bg-papel p-4 pb-6 shadow-[0_-20px_50px_-20px_rgba(42,33,24,0.5)] lg:hidden";
-  const chip = "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white px-3 text-sm font-semibold shadow-[0_1px_2px_rgba(42,33,24,0.08)] hover:bg-crema";
+      ? "panel-in hidden max-h-full w-[300px] shrink-0 overflow-y-auto rounded-xl border border-linea bg-papel p-4 lg:block"
+      : "sheet-in fixed inset-x-0 bottom-0 z-40 max-h-[72dvh] overflow-y-auto rounded-t-xl bg-papel p-4 pb-6 shadow-[0_-16px_40px_-20px_rgba(42,33,24,0.45)] lg:hidden";
+  const chip = "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-sm font-semibold hover:bg-crema";
   const label = el.kind === "goal" ? "Propósito" : el.kind === "photo" ? "Foto" : "Texto";
   return (
     <aside aria-label={`Opciones: ${label}`} className={shell}>
       {variant === "sheet" && <span aria-hidden className="mx-auto mb-3 block h-1 w-10 rounded-full bg-tinta/15" />}
       <div className="flex items-center gap-2">
         <h3 className="font-display text-lg font-bold">{label}</h3>
-        <button type="button" onClick={onDone} className="ml-auto grid size-9 place-items-center rounded-full text-tinta-suave hover:bg-white hover:text-tinta" aria-label="Cerrar" title="Cerrar">
+        <button type="button" onClick={onDone} className="ml-auto grid size-9 place-items-center rounded-lg text-tinta-suave hover:bg-white hover:text-tinta" aria-label="Cerrar" title="Cerrar">
           <XIcon />
         </button>
       </div>
@@ -925,11 +925,11 @@ function ElementPanel({ el, variant, onDone, onChangePhoto, onChoosePhoto, onRes
             rows={2}
             aria-label="Texto"
             maxLength={140}
-            className="w-full resize-none rounded-2xl bg-white px-3 py-2 shadow-inner ring-1 ring-black/5 focus:outline-none focus:ring-tinta/20"
+            className="w-full resize-none rounded-lg border border-linea bg-white px-3 py-2"
           />
         )}
         {el.kind === "goal" && (
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-white px-3 text-sm font-semibold shadow-[0_1px_2px_rgba(42,33,24,0.08)]">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-linea bg-white px-3 text-sm font-semibold">
             <input
               type="checkbox"
               role="switch"
@@ -979,7 +979,7 @@ function ElementPanel({ el, variant, onDone, onChangePhoto, onChoosePhoto, onRes
 
         {(el.kind === "text" || (el.kind === "goal" && el.showLabel !== false)) && (
           <>
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-white px-3 text-sm font-semibold shadow-[0_1px_2px_rgba(42,33,24,0.08)]">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-linea bg-white px-3 text-sm font-semibold">
               <input type="checkbox" role="switch" checked={!el.plain} onChange={() => onTogglePlain(el.id)} className="size-5 accent-tomate" />
               Fondo de papel
             </label>
@@ -994,7 +994,7 @@ function ElementPanel({ el, variant, onDone, onChangePhoto, onChoosePhoto, onRes
                   title={f.label}
                   onClick={() => onFont(el.id, f.id)}
                   style={{ fontFamily: f.family, fontWeight: f.weight }}
-                  className={`min-h-11 rounded-2xl text-lg leading-none transition-colors ${el.font === f.id ? "bg-tinta text-papel" : "bg-white shadow-[0_1px_2px_rgba(42,33,24,0.08)] hover:bg-crema"}`}
+                  className={`min-h-11 rounded-lg text-lg leading-none transition-colors ${el.font === f.id ? "bg-tinta text-papel" : "border border-linea bg-white hover:bg-crema"}`}
                 >
                   Aa
                 </button>
@@ -1011,14 +1011,14 @@ function ElementPanel({ el, variant, onDone, onChangePhoto, onChoosePhoto, onRes
                   title={c.label}
                   onClick={() => onColor(el.id, c.id)}
                   style={{ background: colorOf(c.id).bg }}
-                  className={`aspect-square min-h-10 rounded-full ring-1 ring-black/10 ${el.color === c.id ? "outline-2 outline-offset-2 outline-tomate" : ""}`}
+                  className={`aspect-square min-h-10 rounded-full ring-1 ring-black/10 ${el.color === c.id ? "outline-2 outline-offset-2 outline-tinta" : ""}`}
                 />
               ))}
             </div>
           </>
         )}
 
-        <button type="button" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full text-sm font-semibold text-tinta-suave hover:bg-white hover:text-tomate" onClick={() => onRemove(el.id)}>
+        <button type="button" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold text-tinta-suave hover:bg-white hover:text-tomate" onClick={() => onRemove(el.id)}>
           <TrashIcon />
           Quitar del cuadro
         </button>
@@ -1102,12 +1102,12 @@ function MobileEditBar({
   onRemove: () => void;
   onDone: () => void;
 }) {
-  const item = "flex min-w-14 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-medium text-papel/90 active:bg-white/10";
+  const item = "flex min-w-14 flex-col items-center gap-0.5 rounded-lg px-2 py-1.5 text-xs font-medium text-papel/90 active:bg-white/10";
   return (
     <div
       role="toolbar"
       aria-label="Editar elemento"
-      className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md items-center justify-around rounded-2xl bg-tinta/95 px-1 py-1 shadow-[0_12px_32px_-10px_rgba(0,0,0,0.55)] backdrop-blur lg:hidden"
+      className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md items-center justify-around rounded-xl bg-tinta px-1 py-1 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.5)] lg:hidden"
     >
       {el.kind === "text" ? (
         <button type="button" className={item} onClick={onMore}>
@@ -1206,7 +1206,7 @@ function FirstTips({ onDone }: { onDone: () => void }) {
   return (
     <div
       role="status"
-      className="toast-in pointer-events-auto absolute top-3 left-1/2 z-20 w-[min(92%,22rem)] -translate-x-1/2 rounded-2xl bg-tinta/92 px-4 py-3 text-papel shadow-xl backdrop-blur"
+      className="toast-in pointer-events-auto absolute top-3 left-1/2 z-20 w-[min(92%,22rem)] -translate-x-1/2 rounded-xl bg-tinta px-4 py-3 text-papel shadow-[0_12px_32px_-12px_rgba(0,0,0,0.5)]"
     >
       <ul className="space-y-1 text-sm">
         {tips.map((t) => (
@@ -1262,7 +1262,7 @@ function Menu({
         <div
           role="menu"
           onClick={(e) => (e.target as HTMLElement).closest("[data-close]") && setOpen(false)}
-          className={`menu-in absolute top-full z-40 mt-2 min-w-52 rounded-2xl bg-papel p-1.5 shadow-[0_20px_50px_-20px_rgba(42,33,24,0.45)] ring-1 ring-black/5 ${align === "end" ? "right-0" : "left-0"}`}
+          className={`menu-in absolute top-full z-40 mt-2 min-w-52 rounded-xl bg-papel p-1.5 shadow-[0_16px_40px_-12px_rgba(42,33,24,0.35)] ${align === "end" ? "right-0 origin-top-right" : "left-0 origin-top-left"}`}
         >
           {children}
         </div>
@@ -1273,7 +1273,7 @@ function Menu({
 
 function MenuItem({ icon, onClick, children }: { icon: React.ReactNode; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" role="menuitem" data-close onClick={onClick} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-tinta hover:bg-white">
+    <button type="button" role="menuitem" data-close onClick={onClick} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-medium text-tinta hover:bg-crema">
       <span className="text-tinta-suave">{icon}</span>
       {children}
     </button>

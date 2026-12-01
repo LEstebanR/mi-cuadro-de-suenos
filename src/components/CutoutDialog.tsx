@@ -148,20 +148,20 @@ export default function CutoutDialog({ photo, current, onApply, onClose }: Props
       ref={dialogRef}
       onClose={onClose}
       aria-labelledby="cutout-title"
-      className="m-auto max-h-[94dvh] w-[min(96vw,760px)] max-w-none rounded-2xl bg-papel p-0 text-tinta shadow-2xl"
+      className="m-auto max-h-[94dvh] w-[min(96vw,760px)] max-w-none rounded-xl bg-papel p-0 text-tinta shadow-2xl"
     >
       <div className="flex max-h-[94dvh] flex-col">
         <header className="flex items-center gap-3 border-b border-linea px-4 py-3 sm:px-6">
           <h2 id="cutout-title" className="font-display text-xl font-bold">
             Recortar silueta
           </h2>
-          <button type="button" onClick={close} className="ml-auto min-h-11 rounded-full px-4 text-sm font-semibold hover:bg-crema">
+          <button type="button" onClick={close} className="ml-auto min-h-11 rounded-lg px-4 text-sm font-semibold hover:bg-crema">
             Cancelar
           </button>
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4 sm:px-6">
-          <div role="radiogroup" aria-label="Forma de recortar" className="flex w-fit rounded-full border border-linea bg-white p-1">
+          <div role="radiogroup" aria-label="Forma de recortar" className="flex w-fit rounded-lg border border-linea bg-papel p-0.5">
             {(
               [
                 ["auto", "Tocar el sujeto"],
@@ -178,7 +178,7 @@ export default function CutoutDialog({ photo, current, onApply, onClose }: Props
                   setPath([]);
                   setPoint(null);
                 }}
-                className={`min-h-10 rounded-full px-4 text-sm font-semibold ${mode === m ? "bg-tinta text-papel" : "text-tinta-suave hover:text-tinta"}`}
+                className={`min-h-10 rounded-lg px-4 text-sm font-semibold ${mode === m ? "bg-tinta text-papel" : "text-tinta-suave hover:text-tinta"}`}
               >
                 {label}
               </button>
@@ -222,7 +222,7 @@ export default function CutoutDialog({ photo, current, onApply, onClose }: Props
                 onApply(null);
                 close();
               }}
-              className="min-h-11 rounded-full px-4 text-sm font-semibold text-tinta-suave underline underline-offset-4 hover:text-tinta"
+              className="min-h-11 rounded-lg px-4 text-sm font-semibold text-tinta-suave underline underline-offset-4 hover:text-tinta"
             >
               Volver a la foto completa
             </button>
@@ -234,7 +234,7 @@ export default function CutoutDialog({ photo, current, onApply, onClose }: Props
               onApply(cutout);
               close();
             }}
-            className="ml-auto min-h-12 rounded-full bg-tomate px-6 font-semibold text-papel hover:bg-tomate-oscuro disabled:cursor-not-allowed disabled:opacity-45"
+            className="ml-auto min-h-12 rounded-lg bg-tomate px-6 font-semibold text-papel hover:bg-tomate-oscuro disabled:cursor-not-allowed disabled:opacity-45"
           >
             Usar recorte
           </button>

@@ -69,7 +69,7 @@ export function CoffeeFloating({ compactOnMobile = false }: { compactOnMobile?: 
         aria-label="Invítame un café"
         title="Invítame un café"
         style={{ marginBottom: "env(safe-area-inset-bottom)" }}
-        className={`group fixed right-4 z-40 inline-flex items-center gap-2 rounded-full bg-[#ffdd00] font-bold text-[#1d1a17] shadow-[0_10px_28px_-10px_rgba(0,0,0,0.55)] ring-1 ring-black/10 transition hover:-translate-y-0.5 hover:shadow-[0_14px_32px_-10px_rgba(0,0,0,0.6)] ${
+        className={`group fixed right-4 z-40 inline-flex items-center gap-2 rounded-full bg-[#ffdd00] font-bold text-[#1d1a17] shadow-[0_10px_28px_-10px_rgba(0,0,0,0.55)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_32px_-10px_rgba(0,0,0,0.6)] ${
           compactOnMobile ? "bottom-[5.5rem] p-3 lg:bottom-5 lg:py-2.5 lg:pr-5 lg:pl-4" : "bottom-5 py-2.5 pr-5 pl-4"
         }`}
       >
@@ -84,7 +84,7 @@ export function CoffeeFloating({ compactOnMobile = false }: { compactOnMobile?: 
           <div
             role="dialog"
             aria-label="Invítame un café"
-            className="sheet-in fixed inset-x-2 bottom-2 z-50 flex h-[86dvh] flex-col overflow-hidden rounded-3xl bg-papel shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)] ring-1 ring-black/10 lg:inset-x-auto lg:right-4 lg:bottom-20 lg:h-[min(640px,calc(100dvh-7rem))] lg:w-[380px]"
+            className="sheet-in fixed inset-x-2 bottom-2 z-50 flex h-[86dvh] flex-col overflow-hidden rounded-xl bg-papel shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)] lg:inset-x-auto lg:right-4 lg:bottom-20 lg:h-[min(640px,calc(100dvh-7rem))] lg:w-[380px]"
           >
             <header className="flex items-center gap-3 px-4 py-3">
               <span className="grid size-9 place-items-center rounded-full bg-[#ffdd00] text-[#1d1a17]">

@@ -14,12 +14,12 @@ export default function Credits({ open, photos, onClose }: { open: boolean; phot
   const builtin = photos.filter((p) => !p.local);
 
   return (
-    <dialog ref={ref} onClose={onClose} aria-labelledby="credits-title" className="m-auto max-h-[88dvh] w-[min(96vw,720px)] max-w-none rounded-2xl bg-papel p-0 text-tinta shadow-2xl">
+    <dialog ref={ref} onClose={onClose} aria-labelledby="credits-title" className="m-auto max-h-[88dvh] w-[min(96vw,720px)] max-w-none rounded-xl bg-papel p-0 text-tinta shadow-2xl">
       <header className="sticky top-0 flex items-center border-b border-linea bg-papel px-5 py-3">
         <h2 id="credits-title" className="font-display text-xl font-bold">
           Créditos de las fotos
         </h2>
-        <button type="button" onClick={onClose} className="ml-auto min-h-11 rounded-full px-4 text-sm font-semibold hover:bg-crema">
+        <button type="button" onClick={onClose} className="ml-auto min-h-11 rounded-lg px-4 text-sm font-semibold hover:bg-crema">
           Cerrar
         </button>
       </header>
