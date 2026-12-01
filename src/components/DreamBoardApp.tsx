@@ -28,6 +28,7 @@ import {
 } from "@/lib/board";
 import { BUILTIN_PHOTOS } from "@/lib/catalog";
 import { deleteLocalPhoto, listLocalPhotos } from "@/lib/local-photos";
+import { preloadSegmenter } from "@/lib/segmenter";
 import { useHistory } from "@/lib/use-history";
 import { autoPlace, colorOf, drawBoard, ensureFonts, loosePlace, type ImageState } from "@/lib/draw";
 import { nextAlternative, pickPhoto } from "@/lib/match";
@@ -166,6 +167,12 @@ export default function DreamBoardApp() {
   useEffect(() => {
     ensureFonts().then(() => setRenderKey((k) => k + 1));
   }, []);
+
+  // al elegir una foto, el recortador se prepara en segundo plano (solo la primera vez)
+  const selectedHasPhoto = selected !== null && selected.kind !== "text" && Boolean(selected.photoId);
+  useEffect(() => {
+    if (selectedHasPhoto) preloadSegmenter();
+  }, [selectedHasPhoto]);
 
   /* ---------- deshacer / rehacer ---------- */
   const history = useHistory(board, setBoard);

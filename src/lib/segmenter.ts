@@ -31,11 +31,18 @@ export function loadSegmenter(): Promise<InteractiveSegmenterLegacy> {
     segmenterPromise = (async () => {
       const { FilesetResolver, InteractiveSegmenterLegacy } = await import("@mediapipe/tasks-vision");
       const fileset = await FilesetResolver.forVisionTasks("/mediapipe");
-      return InteractiveSegmenterLegacy.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: "/models/magic_touch.tflite" },
-        outputCategoryMask: true,
-        outputConfidenceMasks: false,
-      });
+      const create = (delegate: "GPU" | "CPU") =>
+        InteractiveSegmenterLegacy.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: "/models/magic_touch.tflite", delegate },
+          outputCategoryMask: true,
+          outputConfidenceMasks: false,
+        });
+      // la GPU es varias veces más rápida; si el navegador no la permite, se usa la CPU
+      try {
+        return await create("GPU");
+      } catch {
+        return create("CPU");
+      }
     })();
     segmenterPromise.catch(() => {
       segmenterPromise = null; // permite reintentar
@@ -48,9 +55,28 @@ export function loadSegmenter(): Promise<InteractiveSegmenterLegacy> {
  * Recorta el sujeto que está en (x, y) — coordenadas normalizadas 0..1 de la foto.
  * Devuelve la máscara reducida a MASK_MAX_SIDE y codificada, o null si no encontró nada.
  */
+/** Precarga el recortador en segundo plano (cuando el navegador está libre) para que el primer recorte sea rápido. */
+export function preloadSegmenter() {
+  if (segmenterPromise || typeof window === "undefined") return;
+  const start = () => void loadSegmenter().catch(() => undefined);
+  if ("requestIdleCallback" in window) window.requestIdleCallback(start, { timeout: 4000 });
+  else setTimeout(start, 1500);
+}
+
+/** Lado mayor de la imagen que se le pasa al modelo: suficiente para una máscara de 512 px. */
+const INPUT_MAX_SIDE = 640;
+
 export async function segmentAt(img: HTMLImageElement, photoId: string, x: number, y: number): Promise<Cutout | null> {
   const seg = await loadSegmenter();
-  const result = seg.segment(img, { keypoint: { x, y } });
+  // la foto se reduce antes de segmentar: menos píxeles que procesar, mismo resultado guardado
+  const scaleIn = Math.min(1, INPUT_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+  const input = document.createElement("canvas");
+  input.width = Math.max(1, Math.round(img.naturalWidth * scaleIn));
+  input.height = Math.max(1, Math.round(img.naturalHeight * scaleIn));
+  const ictx = input.getContext("2d")!;
+  ictx.imageSmoothingQuality = "high";
+  ictx.drawImage(img, 0, 0, input.width, input.height);
+  const result = seg.segment(input, { keypoint: { x, y } });
   const mask = result.categoryMask;
   if (!mask) return null;
   const mw = mask.width, mh = mask.height;

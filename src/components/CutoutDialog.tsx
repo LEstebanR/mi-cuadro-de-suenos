@@ -20,7 +20,7 @@ export default function CutoutDialog({ photo, current, onApply, onClose }: Props
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [cutout, setCutout] = useState<Cutout | null>(current && current.photoId === photo?.id ? current : null);
   const [point, setPoint] = useState<{ x: number; y: number } | null>(null);
-  const [status, setStatus] = useState<Status>({ kind: "loading", msg: "Preparando el recortador…" });
+  const [status, setStatus] = useState<Status>({ kind: "loading", msg: "Preparando el recortador (solo tarda la primera vez)…" });
   const [mode, setMode] = useState<"auto" | "manual">("auto");
   const [path, setPath] = useState<{ x: number; y: number }[]>([]);
   const drawingRef = useRef(false);
