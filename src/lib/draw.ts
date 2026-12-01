@@ -4,6 +4,7 @@ import {
   COLORS,
   FONTS,
   type Board,
+  type BackgroundId,
   type BoardElement,
   type ColorId,
   type FontId,
@@ -27,6 +28,8 @@ export interface DrawOptions {
   photos: Map<string, Photo>;
   images: Map<string, ImageState>;
   selectedId?: string | null;
+  /** radio de la manija en px del lienzo (depende del tamaño en pantalla) */
+  handleRadius?: number;
 }
 
 /* ---------- utilidades ---------- */
@@ -120,19 +123,41 @@ function fitText(
 
 /* ---------- fondo ---------- */
 
-const bgCache = new Map<Format, HTMLCanvasElement>();
+const bgCache = new Map<string, HTMLCanvasElement>();
 
-/** Papel kraft con fibras y viñeta. Determinista para que vista previa y PNG coincidan. */
-export function getBackground(format: Format): HTMLCanvasElement {
-  const cached = bgCache.get(format);
+interface PaperSpec {
+  rgb: [number, number, number];
+  grain: number;
+  grainAlpha: number;
+  fibers: number;
+  fiberDark: string;
+  fiberLight: string;
+  vignette: string;
+}
+
+const PAPERS: Record<BackgroundId, PaperSpec> = {
+  carton: { rgb: [217, 197, 163], grain: 34, grainAlpha: 0.55, fibers: 700, fiberDark: "rgba(120,90,50,0.10)", fiberLight: "rgba(255,245,225,0.14)", vignette: "rgba(70,40,10,0.28)" },
+  corcho: { rgb: [185, 138, 86], grain: 60, grainAlpha: 0.7, fibers: 0, fiberDark: "", fiberLight: "", vignette: "rgba(60,30,5,0.32)" },
+  crema: { rgb: [243, 234, 216], grain: 14, grainAlpha: 0.5, fibers: 500, fiberDark: "rgba(150,120,80,0.07)", fiberLight: "rgba(255,255,255,0.25)", vignette: "rgba(120,90,40,0.16)" },
+  cuadros: { rgb: [247, 245, 238], grain: 10, grainAlpha: 0.45, fibers: 200, fiberDark: "rgba(120,120,140,0.05)", fiberLight: "rgba(255,255,255,0.2)", vignette: "rgba(80,80,90,0.12)" },
+  rosa: { rgb: [239, 207, 200], grain: 18, grainAlpha: 0.5, fibers: 500, fiberDark: "rgba(150,80,80,0.08)", fiberLight: "rgba(255,240,240,0.22)", vignette: "rgba(120,50,50,0.16)" },
+  pizarra: { rgb: [47, 59, 55], grain: 22, grainAlpha: 0.6, fibers: 0, fiberDark: "", fiberLight: "", vignette: "rgba(0,0,0,0.35)" },
+};
+
+/** Papel de fondo con textura. Determinista para que vista previa y PNG coincidan. */
+export function getBackground(format: Format, bg: BackgroundId = "carton"): HTMLCanvasElement {
+  const key = `${format}:${bg}`;
+  const cached = bgCache.get(key);
   if (cached) return cached;
+  const spec = PAPERS[bg] ?? PAPERS.carton;
   const { w, h } = CANVAS_SIZES[format];
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
   const ctx = c.getContext("2d")!;
   const rnd = mulberry32(2027);
-  ctx.fillStyle = "#d9c5a3";
+  const [r0, g0, b0] = spec.rgb;
+  ctx.fillStyle = `rgb(${r0},${g0},${b0})`;
   ctx.fillRect(0, 0, w, h);
 
   // grano
@@ -143,21 +168,69 @@ export function getBackground(format: Format): HTMLCanvasElement {
   const gctx = grain.getContext("2d")!;
   const img = gctx.createImageData(gw, gh);
   for (let i = 0; i < img.data.length; i += 4) {
-    const v = (rnd() - 0.5) * 34;
-    img.data[i] = 217 + v;
-    img.data[i + 1] = 197 + v * 0.95;
-    img.data[i + 2] = 163 + v * 0.85;
+    const v = (rnd() - 0.5) * spec.grain;
+    img.data[i] = r0 + v;
+    img.data[i + 1] = g0 + v * 0.95;
+    img.data[i + 2] = b0 + v * 0.85;
     img.data[i + 3] = 255;
   }
   gctx.putImageData(img, 0, 0);
-  ctx.globalAlpha = 0.55;
+  ctx.globalAlpha = spec.grainAlpha;
   ctx.drawImage(grain, 0, 0, w, h);
   ctx.globalAlpha = 1;
 
+  if (bg === "corcho") {
+    // gránulos de corcho: manchas claras y oscuras
+    for (let i = 0; i < 9000; i++) {
+      const x = rnd() * w, y = rnd() * h, rad = 1 + rnd() * 4.5;
+      ctx.fillStyle = rnd() > 0.55 ? `rgba(90,52,20,${0.18 + rnd() * 0.3})` : `rgba(235,190,130,${0.15 + rnd() * 0.25})`;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rad, rad * (0.5 + rnd() * 0.6), rnd() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  if (bg === "cuadros") {
+    // hoja de cuaderno: cuadrícula azul y margen rojo
+    const step = Math.min(w, h) / 22;
+    ctx.strokeStyle = "rgba(90,130,190,0.30)";
+    ctx.lineWidth = 1.5;
+    for (let x = step; x < w; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    for (let y = step; y < h; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(210,70,70,0.45)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(step * 2.5, 0);
+    ctx.lineTo(step * 2.5, h);
+    ctx.stroke();
+  }
+
+  if (bg === "pizarra") {
+    // restos de tiza borrada
+    for (let i = 0; i < 26; i++) {
+      const x = rnd() * w, y = rnd() * h, rad = 80 + rnd() * 260;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, "rgba(230,240,235,0.07)");
+      g.addColorStop(1, "rgba(230,240,235,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+  }
+
   // fibras
-  for (let i = 0; i < 700; i++) {
+  for (let i = 0; i < spec.fibers; i++) {
     const x = rnd() * w, y = rnd() * h, len = 8 + rnd() * 40, a = rnd() * Math.PI;
-    ctx.strokeStyle = rnd() > 0.5 ? "rgba(120,90,50,0.10)" : "rgba(255,245,225,0.14)";
+    ctx.strokeStyle = rnd() > 0.5 ? spec.fiberDark : spec.fiberLight;
     ctx.lineWidth = 0.6 + rnd() * 1.2;
     ctx.beginPath();
     ctx.moveTo(x, y);
@@ -167,11 +240,11 @@ export function getBackground(format: Format): HTMLCanvasElement {
 
   // viñeta
   const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75);
-  g.addColorStop(0, "rgba(70,40,10,0)");
-  g.addColorStop(1, "rgba(70,40,10,0.28)");
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(1, spec.vignette);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
-  bgCache.set(format, c);
+  bgCache.set(key, c);
   return c;
 }
 
@@ -226,7 +299,7 @@ function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: numb
   ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
 }
 
-/** Tarjeta de foto como recorte de revista: papel, foto, cinta y (si es meta) etiqueta con el texto. */
+/** Tarjeta de foto como recorte de revista: papel, foto y (si es meta) etiqueta con el texto. */
 function drawCard(ctx: CanvasRenderingContext2D, el: BoardElement & { kind: "goal" | "photo" }, place: Place, W: number, H: number, opts: DrawOptions): HitBox {
   const rnd = mulberry32(el.seed);
   const k = Math.min(W, H) / 1080;
@@ -278,17 +351,9 @@ function drawCard(ctx: CanvasRenderingContext2D, el: BoardElement & { kind: "goa
   }
   ctx.restore();
 
-  // cinta adhesiva
-  ctx.save();
-  ctx.translate((rnd() - 0.5) * w * 0.25, -h / 2 + margin * 0.4);
-  ctx.rotate(((rnd() - 0.5) * 14 * Math.PI) / 180);
-  tornRect(ctx, w * 0.3, Math.max(18, w * 0.075), 1.5 * k, Math.max(4, w * 0.012), rnd);
-  ctx.fillStyle = "rgba(240,228,196,0.72)";
-  ctx.fill();
-  ctx.restore();
-
-  // etiqueta con el propósito
-  if (el.kind === "goal" && el.text.trim()) {
+  // la etiqueta se puede ocultar, salvo si la foto falló (así el propósito sigue visible)
+  const labelVisible = el.kind === "goal" && (el.showLabel !== false || !(img instanceof HTMLImageElement));
+  if (el.kind === "goal" && labelVisible && el.text.trim()) {
     const color = colorOf(el.color);
     const maxW = w * 0.86;
     const pad = Math.max(10, w * 0.035);
@@ -362,7 +427,16 @@ function drawText(ctx: CanvasRenderingContext2D, el: BoardElement & { kind: "tex
   return { id: el.id, cx, cy, w: Math.max(...widths) + px * 0.3, h: totalH, rot };
 }
 
-function drawSelection(ctx: CanvasRenderingContext2D, box: HitBox, k: number) {
+/** Esquina inferior derecha del marco de selección (donde va la manija de tamaño). */
+export function handlePoint(box: HitBox, k: number): { x: number; y: number } {
+  const lx = box.w / 2 + 10 * k, ly = box.h / 2 + 10 * k;
+  return {
+    x: box.cx + lx * Math.cos(box.rot) - ly * Math.sin(box.rot),
+    y: box.cy + lx * Math.sin(box.rot) + ly * Math.cos(box.rot),
+  };
+}
+
+function drawSelection(ctx: CanvasRenderingContext2D, box: HitBox, k: number, handleRadius: number) {
   ctx.save();
   ctx.translate(box.cx, box.cy);
   ctx.rotate(box.rot);
@@ -371,6 +445,37 @@ function drawSelection(ctx: CanvasRenderingContext2D, box: HitBox, k: number) {
   ctx.strokeStyle = "#b8361f";
   ctx.strokeRect(-box.w / 2 - 10 * k, -box.h / 2 - 10 * k, box.w + 20 * k, box.h + 20 * k);
   ctx.restore();
+
+  // manija para ampliar o reducir
+  const p = handlePoint(box, k);
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(box.rot);
+  ctx.shadowColor = "rgba(0,0,0,0.3)";
+  ctx.shadowBlur = handleRadius * 0.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, handleRadius, 0, Math.PI * 2);
+  ctx.fillStyle = "#b8361f";
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.lineWidth = handleRadius * 0.18;
+  ctx.strokeStyle = "#fff8ef";
+  ctx.stroke();
+  // flecha diagonal ↖↘
+  const a = handleRadius * 0.45, t = handleRadius * 0.22;
+  ctx.lineWidth = handleRadius * 0.16;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-a, -a);
+  ctx.lineTo(a, a);
+  ctx.moveTo(-a, -a + t * 1.4);
+  ctx.lineTo(-a, -a);
+  ctx.lineTo(-a + t * 1.4, -a);
+  ctx.moveTo(a, a - t * 1.4);
+  ctx.lineTo(a, a);
+  ctx.lineTo(a - t * 1.4, a);
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** Dibuja el cuadro completo y devuelve las zonas tocables (de abajo hacia arriba). */
@@ -378,7 +483,7 @@ export function drawBoard(ctx: CanvasRenderingContext2D, board: Board, format: F
   const { w: W, h: H } = CANVAS_SIZES[format];
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  ctx.drawImage(getBackground(format), 0, 0);
+  ctx.drawImage(getBackground(format, board.background), 0, 0);
   const boxes: HitBox[] = [];
   const ordered = [...board.elements].sort((a, b) => a.z - b.z);
   for (const el of ordered) {
@@ -386,7 +491,7 @@ export function drawBoard(ctx: CanvasRenderingContext2D, board: Board, format: F
     boxes.push(el.kind === "text" ? drawText(ctx, el, place, W, H) : drawCard(ctx, el, place, W, H, opts));
   }
   const sel = opts.selectedId ? boxes.find((b) => b.id === opts.selectedId) : undefined;
-  if (sel) drawSelection(ctx, sel, Math.min(W, H) / 1080);
+  if (sel) drawSelection(ctx, sel, Math.min(W, H) / 1080, opts.handleRadius ?? 24);
   return boxes;
 }
 

@@ -1,6 +1,6 @@
 # Mi cuadro de sueños 2027
 
-Escribe de 1 a 9 propósitos y la app arma un collage con recortes de revista: elige una foto para cada meta, te deja mover fotos y textos (lo último que mueves queda encima), cambiar fuentes y colores, y descargar un PNG en dos formatos:
+Escribe de 1 a 9 propósitos y la app arma un collage con recortes de revista: elige una foto para cada meta y te deja mover, ampliar o reducir (con la manija de la esquina) fotos y textos —lo último que mueves queda encima—, mostrar u ocultar el texto sobre cada foto, cambiar fuentes, colores y papel de fondo (cartón, corcho, crema, cuaderno, rosa o pizarra), y descargar un PNG en dos formatos:
 
 - **Celular**: 1080 × 1920 px → `mi-cuadro-de-suenos-2027.png`
 - **Horizontal**: 1920 × 1080 px → `mi-cuadro-de-suenos-2027-horizontal.png`

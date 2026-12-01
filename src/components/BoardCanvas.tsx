@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { resolvePlace } from "@/lib/board";
-import { drawBoard, hitTest, type HitBox, type ImageState } from "@/lib/draw";
+import { drawBoard, handlePoint, hitTest, type HitBox, type ImageState } from "@/lib/draw";
 import { CANVAS_SIZES, type Board, type Format, type Photo } from "@/lib/types";
+
+/** Tamaño de la manija en px de pantalla (se convierte a px del lienzo según la escala). */
+const HANDLE_CSS_RADIUS = 13;
+const HANDLE_CSS_HIT = 24;
 
 interface Props {
   board: Board;
@@ -14,35 +18,84 @@ interface Props {
   renderKey: number;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
-  /** al empezar a mover: la pieza pasa al frente */
+  /** al empezar a mover o escalar: la pieza pasa al frente */
   onGrab: (id: string) => void;
   onMove: (id: string, x: number, y: number) => void;
+  /** escala respecto al tamaño que tenía al empezar a arrastrar la manija */
+  onScale: (id: string, base: number, factor: number) => void;
 }
 
-export default function BoardCanvas({ board, format, photos, images, renderKey, selectedId, onSelect, onGrab, onMove }: Props) {
+type Drag =
+  | { mode: "move"; id: string; dx: number; dy: number; pointerId: number }
+  | { mode: "scale"; id: string; base: number; startDist: number; cx: number; cy: number; pointerId: number };
+
+export default function BoardCanvas({ board, format, photos, images, renderKey, selectedId, onSelect, onGrab, onMove, onScale }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boxesRef = useRef<HitBox[]>([]);
-  const dragRef = useRef<{ id: string; dx: number; dy: number; pointerId: number } | null>(null);
+  const dragRef = useRef<Drag | null>(null);
+  const [cssWidth, setCssWidth] = useState(0);
   const { w: W, h: H } = CANVAS_SIZES[format];
+  const k = Math.min(W, H) / 1080;
+  const pxPerCss = cssWidth ? W / cssWidth : 2.5;
+
+  // la manija debe verse igual de grande en pantalla sin importar la escala del lienzo
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setCssWidth(el.getBoundingClientRect().width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext("2d");
     if (!ctx) return;
-    boxesRef.current = drawBoard(ctx, board, format, { photos, images, selectedId }, (el) => resolvePlace(board, el, format));
-  }, [board, format, photos, images, renderKey, selectedId]);
+    boxesRef.current = drawBoard(
+      ctx,
+      board,
+      format,
+      { photos, images, selectedId, handleRadius: HANDLE_CSS_RADIUS * pxPerCss },
+      (el) => resolvePlace(board, el, format),
+    );
+  }, [board, format, photos, images, renderKey, selectedId, pxPerCss]);
 
   const toCanvas = (e: React.PointerEvent) => {
     const r = canvasRef.current!.getBoundingClientRect();
     return { x: ((e.clientX - r.left) * W) / r.width, y: ((e.clientY - r.top) * H) / r.height };
   };
 
+  const baseSize = (id: string) => {
+    const el = board.elements.find((x) => x.id === id);
+    if (!el) return 1;
+    return el.kind === "text" ? el.size : resolvePlace(board, el, format).w;
+  };
+
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const p = toCanvas(e);
+    // ¿tocó la manija del elemento elegido?
+    const selBox = selectedId ? boxesRef.current.find((b) => b.id === selectedId) : undefined;
+    if (selBox) {
+      const hp = handlePoint(selBox, k);
+      if (Math.hypot(p.x - hp.x, p.y - hp.y) <= HANDLE_CSS_HIT * pxPerCss) {
+        dragRef.current = {
+          mode: "scale",
+          id: selBox.id,
+          base: baseSize(selBox.id),
+          startDist: Math.max(1, Math.hypot(p.x - selBox.cx, p.y - selBox.cy)),
+          cx: selBox.cx,
+          cy: selBox.cy,
+          pointerId: e.pointerId,
+        };
+        e.currentTarget.setPointerCapture(e.pointerId);
+        onGrab(selBox.id);
+        return;
+      }
+    }
     const id = hitTest(boxesRef.current, p.x, p.y);
     onSelect(id);
     if (!id) return;
     const box = boxesRef.current.find((b) => b.id === id)!;
-    dragRef.current = { id, dx: p.x - box.cx, dy: p.y - box.cy, pointerId: e.pointerId };
+    dragRef.current = { mode: "move", id, dx: p.x - box.cx, dy: p.y - box.cy, pointerId: e.pointerId };
     e.currentTarget.setPointerCapture(e.pointerId);
     onGrab(id);
   };
@@ -51,6 +104,10 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
     const d = dragRef.current;
     if (!d || d.pointerId !== e.pointerId) return;
     const p = toCanvas(e);
+    if (d.mode === "scale") {
+      onScale(d.id, d.base, Math.hypot(p.x - d.cx, p.y - d.cy) / d.startDist);
+      return;
+    }
     const clamp = (v: number) => Math.min(1, Math.max(0, v));
     onMove(d.id, clamp((p.x - d.dx) / W), clamp((p.y - d.dy) / H));
   };
@@ -61,6 +118,11 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
     if (!selectedId) return;
+    if (e.key === "+" || e.key === "-") {
+      e.preventDefault();
+      onScale(selectedId, baseSize(selectedId), e.key === "+" ? 1.08 : 1 / 1.08);
+      return;
+    }
     const step = e.shiftKey ? 0.05 : 0.01;
     const delta: Record<string, [number, number]> = {
       ArrowLeft: [-step, 0],
@@ -85,8 +147,8 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
       height={H}
       tabIndex={0}
       role="img"
-      aria-label={`Vista previa del cuadro (${format === "vertical" ? "vertical para celular" : "horizontal"}). Arrastra las fotos y textos para moverlos; con un elemento elegido, usa las flechas del teclado.`}
-      className="block h-auto max-h-[78dvh] w-auto max-w-full cursor-grab touch-none rounded-sm shadow-[0_18px_50px_-20px_rgba(42,33,24,0.55)] select-none active:cursor-grabbing"
+      aria-label={`Vista previa del cuadro (${format === "vertical" ? "vertical para celular" : "horizontal"}). Arrastra fotos y textos para moverlos y la manija de la esquina para cambiar su tamaño. Con el teclado: flechas para mover, + y − para el tamaño.`}
+      className="block h-auto max-h-[65dvh] lg:max-h-[80dvh] w-auto max-w-full cursor-grab touch-none rounded-sm shadow-[0_18px_50px_-20px_rgba(42,33,24,0.55)] select-none active:cursor-grabbing"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}

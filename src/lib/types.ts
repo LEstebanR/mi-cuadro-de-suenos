@@ -82,6 +82,8 @@ export interface GoalElement extends BaseElement {
   photoAuto: boolean;
   font: FontId;
   color: ColorId;
+  /** false = la foto se muestra sin la etiqueta de texto */
+  showLabel?: boolean;
 }
 
 export interface PhotoElement extends BaseElement {
@@ -100,9 +102,21 @@ export interface TextElement extends BaseElement {
 
 export type BoardElement = GoalElement | PhotoElement | TextElement;
 
+export const BACKGROUNDS = [
+  { id: "carton", label: "Cartón", swatch: "#d9c5a3" },
+  { id: "corcho", label: "Corcho", swatch: "#b98a56" },
+  { id: "crema", label: "Papel crema", swatch: "#f3ead8" },
+  { id: "cuadros", label: "Cuaderno", swatch: "#f7f5ee" },
+  { id: "rosa", label: "Rosa", swatch: "#efcfc8" },
+  { id: "pizarra", label: "Pizarra", swatch: "#2f3b37" },
+] as const;
+export type BackgroundId = (typeof BACKGROUNDS)[number]["id"];
+
 export interface Board {
   version: 1;
   format: Format;
+  /** opcional para borradores guardados antes de existir esta opción */
+  background?: BackgroundId;
   elements: BoardElement[];
 }
 

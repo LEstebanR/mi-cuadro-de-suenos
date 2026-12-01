@@ -24,6 +24,7 @@ import { BUILTIN_PHOTOS } from "@/lib/catalog";
 import { autoPlace, colorOf, drawBoard, ensureFonts, loosePlace, type ImageState } from "@/lib/draw";
 import { nextAlternative, pickPhoto } from "@/lib/match";
 import {
+  BACKGROUNDS,
   CANVAS_SIZES,
   COLORS,
   FONTS,
@@ -196,7 +197,8 @@ export default function DreamBoardApp() {
     const id = newId("texto");
     setBoard((b) => {
       const seed = randomSeed();
-      const p = (f: Format) => ({ ...loosePlace(f, seed), w: 0, aspect: 0 });
+      const rnd = (seed % 1000) / 1000;
+      const p = (f: Format) => ({ x: 0.5 + (rnd - 0.5) * 0.06, y: f === "vertical" ? 0.5 : 0.55, w: 0, aspect: 0, rot: (rnd - 0.5) * 6 });
       return {
         ...b,
         elements: [...b.elements, { kind: "text", id, text: "¡Sí se puede!", font: "caveat", color: "mostaza", size: 70, z: maxZ(b) + 1, seed, place: { vertical: p("vertical"), horizontal: p("horizontal") } }],
@@ -236,12 +238,21 @@ export default function DreamBoardApp() {
     if (selectedId === id) setSelectedId(null);
   };
 
+  const scaleFrom = (id: string, base: number, factor: number) =>
+    setBoard((b) =>
+      updateElement(b, id, (e) => {
+        if (e.kind === "text") return { ...e, size: Math.min(260, Math.max(24, Math.round(base * factor))) };
+        const p = resolvePlace(b, e, b.format);
+        return { ...e, place: { ...e.place, [b.format]: { ...p, w: Math.min(0.98, Math.max(0.08, base * factor)) } } };
+      }),
+    );
+
   const resize = (id: string, f: number) =>
     setBoard((b) =>
       updateElement(b, id, (e) => {
-        if (e.kind === "text") return { ...e, size: Math.min(220, Math.max(24, Math.round(e.size * f))) };
+        if (e.kind === "text") return { ...e, size: Math.min(260, Math.max(24, Math.round(e.size * f))) };
         const p = resolvePlace(b, e, b.format);
-        return { ...e, place: { ...e.place, [b.format]: { ...p, w: Math.min(0.95, Math.max(0.1, p.w * f)) } } };
+        return { ...e, place: { ...e.place, [b.format]: { ...p, w: Math.min(0.98, Math.max(0.08, p.w * f)) } } };
       }),
     );
 
@@ -299,7 +310,7 @@ export default function DreamBoardApp() {
         </button>
       </header>
 
-      <main className="grid flex-1 gap-5 lg:grid-cols-[minmax(300px,380px)_1fr] lg:items-start">
+      <main className="grid flex-1 gap-5 lg:grid-cols-[minmax(270px,340px)_1fr] lg:items-start">
         {/* ---- propósitos ---- */}
         <section aria-labelledby="goals-title" className="rounded-2xl border border-linea bg-papel p-4 sm:p-5 lg:sticky lg:top-4">
           <h2 id="goals-title" className="font-display text-xl font-bold">
@@ -352,6 +363,9 @@ export default function DreamBoardApp() {
                         onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
                         className="min-h-11 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 hover:border-linea focus:border-linea focus:bg-white"
                       />
+                      <button type="button" aria-label={`Quitar propósito ${i + 1}`} title="Quitar" className={`${iconBtn} size-10 shrink-0 border-transparent bg-transparent text-tinta-suave`} onClick={() => remove(g.id)}>
+                        ✕
+                      </button>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 pl-7">
                       <button type="button" className={btnSoft} onClick={() => { setSelectedId(g.id); changePhoto(g.id); }}>
@@ -362,9 +376,6 @@ export default function DreamBoardApp() {
                       </button>
                       <button type="button" aria-label={`Bajar propósito ${i + 1}`} className={iconBtn} disabled={i === goals.length - 1} onClick={() => setBoard((b) => moveGoal(b, g.id, 1))}>
                         ↓
-                      </button>
-                      <button type="button" aria-label={`Quitar propósito ${i + 1}`} className={`${iconBtn} ml-auto`} onClick={() => remove(g.id)}>
-                        ✕
                       </button>
                     </div>
                   </li>
@@ -415,7 +426,7 @@ export default function DreamBoardApp() {
         </section>
 
         {/* ---- lienzo ---- */}
-        <section aria-label="Tu cuadro" className="flex min-w-0 flex-col items-center gap-3">
+        <section aria-label="Tu cuadro" className="flex min-w-0 flex-col gap-3">
           <div className="flex w-full flex-wrap items-center gap-2">
             <div role="radiogroup" aria-label="Formato" className="flex rounded-full border border-linea bg-papel p-1">
               {(
@@ -436,6 +447,27 @@ export default function DreamBoardApp() {
                 </button>
               ))}
             </div>
+            <div role="radiogroup" aria-label="Papel de fondo" className="flex items-center gap-1 rounded-full border border-linea bg-papel py-1 pr-1 pl-3">
+              <span className="mr-1 text-xs font-bold tracking-wide text-tinta-suave uppercase" aria-hidden>
+                Fondo
+              </span>
+              {BACKGROUNDS.map((bg) => {
+                const on = (board.background ?? "carton") === bg.id;
+                return (
+                  <button
+                    key={bg.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    aria-label={bg.label}
+                    title={bg.label}
+                    onClick={() => setBoard((b) => ({ ...b, background: bg.id }))}
+                    style={{ background: bg.swatch }}
+                    className={`size-9 rounded-full border ${on ? "border-tinta ring-2 ring-tomate ring-offset-1 ring-offset-papel" : "border-linea"}`}
+                  />
+                );
+              })}
+            </div>
             <button type="button" className={btnSoft} onClick={addText}>
               + Texto
             </button>
@@ -452,32 +484,39 @@ export default function DreamBoardApp() {
             </button>
           </div>
 
-          <ElementBar
-            el={selected}
-            onChangePhoto={changePhoto}
-            onChoosePhoto={(id) => setPicker({ mode: "replace", id })}
-            onResize={resize}
-            onRotate={rotate}
-            onRemove={remove}
-            onFont={(id, font) => patch(id, (e) => ({ ...e, font }) as BoardElement)}
-            onColor={(id, color) => patch(id, (e) => ({ ...e, color }) as BoardElement)}
-            onText={(id, text) => patch(id, (e) => ({ ...e, text }) as BoardElement)}
-          />
+          <div className="flex flex-col items-center gap-4 lg:flex-row lg:items-start lg:justify-center">
+            <div className="flex w-full min-w-0 flex-1 justify-center">
+            <BoardCanvas
+              board={board}
+              format={format}
+              photos={photoMap}
+              images={images}
+              renderKey={renderKey}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              onGrab={grab}
+              onMove={move}
+              onScale={scaleFrom}
+            />
+            </div>
 
-          <BoardCanvas
-            board={board}
-            format={format}
-            photos={photoMap}
-            images={images}
-            renderKey={renderKey}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            onGrab={grab}
-            onMove={move}
-          />
+            <ElementPanel
+              el={selected}
+              onDone={() => setSelectedId(null)}
+              onChangePhoto={changePhoto}
+              onChoosePhoto={(id) => setPicker({ mode: "replace", id })}
+              onResize={resize}
+              onRotate={rotate}
+              onRemove={remove}
+              onFont={(id, font) => patch(id, (e) => ({ ...e, font }) as BoardElement)}
+              onColor={(id, color) => patch(id, (e) => ({ ...e, color }) as BoardElement)}
+              onText={(id, text) => patch(id, (e) => ({ ...e, text }) as BoardElement)}
+              onToggleLabel={(id) => patch(id, (e) => (e.kind === "goal" ? { ...e, showLabel: e.showLabel === false } : e))}
+            />
+          </div>
 
           {message && (
-            <p role="status" className="rounded-full bg-tinta px-4 py-2 text-sm text-papel">
+            <p role="status" className="self-center rounded-full bg-tinta px-4 py-2 text-sm text-papel">
               {message}
             </p>
           )}
@@ -498,10 +537,12 @@ export default function DreamBoardApp() {
   );
 }
 
-/* ---------- barra del elemento elegido ---------- */
+/* ---------- panel del elemento elegido ---------- */
+// Escritorio: columna fija junto al lienzo (no empuja nada). Celular: hoja flotante abajo.
 
-interface BarProps {
+interface PanelProps {
   el: BoardElement | null;
+  onDone: () => void;
   onChangePhoto: (id: string) => void;
   onChoosePhoto: (id: string) => void;
   onResize: (id: string, f: number) => void;
@@ -510,92 +551,130 @@ interface BarProps {
   onFont: (id: string, f: FontId) => void;
   onColor: (id: string, c: ColorId) => void;
   onText: (id: string, t: string) => void;
+  onToggleLabel: (id: string) => void;
 }
 
-function ElementBar({ el, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText }: BarProps) {
+function ElementPanel({ el, onDone, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText, onToggleLabel }: PanelProps) {
+  const shell =
+    "w-full rounded-2xl border border-linea bg-papel p-4 lg:sticky lg:top-4 lg:w-72 lg:shrink-0";
   if (!el) {
     return (
-      <p className="w-full rounded-xl border border-dashed border-linea px-4 py-3 text-sm text-tinta-suave">
-        Toca una foto o un texto para moverlo, cambiarlo o darle estilo. Lo último que muevas queda encima.
-      </p>
+      <aside className={shell} aria-label="Ayuda">
+        <h3 className="font-display text-lg font-bold">Edita tu cuadro</h3>
+        <ul className="mt-2 space-y-1.5 text-sm text-tinta-suave">
+          <li>Toca una foto o un texto para elegirlo.</li>
+          <li>Arrástralo para moverlo: lo último que muevas queda encima.</li>
+          <li>Usa la manija roja de la esquina para ampliarlo o reducirlo.</li>
+          <li>Con «+ Texto» y «+ Foto» agregas más recortes.</li>
+        </ul>
+      </aside>
     );
   }
-  const chip = "inline-flex min-h-11 items-center justify-center rounded-full border border-linea bg-papel px-3 text-sm font-semibold hover:border-tinta-suave";
+  const chip = "inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-full border border-linea bg-white px-3 text-sm font-semibold hover:border-tinta-suave";
   const label = el.kind === "goal" ? "Propósito" : el.kind === "photo" ? "Foto" : "Texto";
   return (
-    <div className="flex w-full flex-col gap-2 rounded-xl border border-linea bg-papel p-2.5" aria-label={`Opciones: ${label}`} role="group">
-      {el.kind === "text" && (
-        <textarea
-          value={el.text}
-          onChange={(e) => onText(el.id, e.target.value)}
-          rows={Math.min(3, el.text.split("\n").length)}
-          aria-label="Texto"
-          maxLength={140}
-          className="w-full resize-none rounded-lg border border-linea bg-white px-3 py-2"
-        />
-      )}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-xs font-bold tracking-wide text-tinta-suave uppercase">{label}</span>
+    <aside
+      aria-label={`Opciones: ${label}`}
+      className={shell}
+    >
+      <div className="flex items-center gap-2">
+        <h3 className="font-display text-lg font-bold">{label}</h3>
+        <button type="button" onClick={onDone} className="ml-auto min-h-10 rounded-full bg-tinta px-4 text-sm font-semibold text-papel">
+          Listo
+        </button>
+      </div>
+
+      <div className="mt-3 flex flex-col gap-3">
+        {el.kind === "text" && (
+          <textarea
+            value={el.text}
+            onChange={(e) => onText(el.id, e.target.value)}
+            rows={2}
+            aria-label="Texto"
+            maxLength={140}
+            className="w-full resize-none rounded-lg border border-linea bg-white px-3 py-2"
+          />
+        )}
+        {el.kind === "goal" && (
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-linea bg-white px-3 text-sm font-semibold">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={el.showLabel !== false}
+              onChange={() => onToggleLabel(el.id)}
+              className="size-5 accent-tomate"
+            />
+            Texto sobre la foto
+          </label>
+        )}
+
         {el.kind !== "text" && (
-          <>
+          <div className="flex gap-1.5">
             <button type="button" className={chip} onClick={() => onChangePhoto(el.id)}>
               Cambiar foto
             </button>
             <button type="button" className={chip} onClick={() => onChoosePhoto(el.id)}>
-              Elegir foto…
+              Elegir…
             </button>
+          </div>
+        )}
+
+        <div className="flex gap-1.5" role="group" aria-label="Tamaño y giro">
+          <button type="button" className={chip} aria-label="Reducir" title="Reducir" onClick={() => onResize(el.id, 1 / 1.12)}>
+            −
+          </button>
+          <button type="button" className={chip} aria-label="Ampliar" title="Ampliar" onClick={() => onResize(el.id, 1.12)}>
+            +
+          </button>
+          <button type="button" className={chip} aria-label="Girar a la izquierda" title="Girar a la izquierda" onClick={() => onRotate(el.id, -4)}>
+            ↺
+          </button>
+          <button type="button" className={chip} aria-label="Girar a la derecha" title="Girar a la derecha" onClick={() => onRotate(el.id, 4)}>
+            ↻
+          </button>
+        </div>
+
+        {(el.kind === "text" || (el.kind === "goal" && el.showLabel !== false)) && (
+          <>
+            <div role="radiogroup" aria-label="Fuente" className="grid grid-cols-4 gap-1.5">
+              {FONTS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={el.font === f.id}
+                  aria-label={`Fuente ${f.label}`}
+                  title={f.label}
+                  onClick={() => onFont(el.id, f.id)}
+                  style={{ fontFamily: f.family, fontWeight: f.weight }}
+                  className={`min-h-11 rounded-xl border text-lg leading-none ${el.font === f.id ? "border-tinta bg-tinta text-papel" : "border-linea bg-white"}`}
+                >
+                  Aa
+                </button>
+              ))}
+            </div>
+            <div role="radiogroup" aria-label="Color" className="grid grid-cols-6 gap-1.5">
+              {COLORS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={el.color === c.id}
+                  aria-label={`Color ${c.label}`}
+                  title={c.label}
+                  onClick={() => onColor(el.id, c.id)}
+                  style={{ background: colorOf(c.id).bg }}
+                  className={`aspect-square min-h-10 rounded-full border-2 ${el.color === c.id ? "border-tomate ring-2 ring-tomate ring-offset-2 ring-offset-papel" : "border-linea"}`}
+                />
+              ))}
+            </div>
           </>
         )}
-        <button type="button" className={chip} aria-label="Más pequeño" onClick={() => onResize(el.id, 1 / 1.12)}>
-          A−
-        </button>
-        <button type="button" className={chip} aria-label="Más grande" onClick={() => onResize(el.id, 1.12)}>
-          A+
-        </button>
-        <button type="button" className={chip} aria-label="Girar a la izquierda" onClick={() => onRotate(el.id, -4)}>
-          ↺
-        </button>
-        <button type="button" className={chip} aria-label="Girar a la derecha" onClick={() => onRotate(el.id, 4)}>
-          ↻
-        </button>
-        <button type="button" className={`${chip} ml-auto text-tomate`} onClick={() => onRemove(el.id)}>
-          Quitar
+
+        <button type="button" className="min-h-11 rounded-full text-sm font-semibold text-tomate hover:bg-tomate/10" onClick={() => onRemove(el.id)}>
+          Quitar del cuadro
         </button>
       </div>
-      {el.kind !== "photo" && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div role="radiogroup" aria-label="Fuente" className="flex flex-wrap gap-1">
-            {FONTS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                role="radio"
-                aria-checked={el.font === f.id}
-                aria-label={`Fuente ${f.label}`}
-                onClick={() => onFont(el.id, f.id)}
-                style={{ fontFamily: f.family, fontWeight: f.weight }}
-                className={`min-h-11 min-w-11 rounded-full border px-3 text-lg leading-none ${el.font === f.id ? "border-tinta bg-tinta text-papel" : "border-linea bg-white"}`}
-              >
-                Aa
-              </button>
-            ))}
-          </div>
-          <div role="radiogroup" aria-label="Color" className="flex flex-wrap gap-1 sm:ml-auto">
-            {COLORS.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                role="radio"
-                aria-checked={el.color === c.id}
-                aria-label={`Color ${c.label}`}
-                onClick={() => onColor(el.id, c.id)}
-                style={{ background: colorOf(c.id).bg }}
-                className={`size-11 rounded-full border-2 ${el.color === c.id ? "border-tomate ring-2 ring-tomate ring-offset-2 ring-offset-papel" : "border-linea"}`}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
+    </aside>
   );
 }
