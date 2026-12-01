@@ -1,4 +1,4 @@
-export const BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/lesteban";
+export const BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/lesteban?l=es";
 
 export default function CoffeeLink({ className = "" }: { className?: string }) {
   return (
