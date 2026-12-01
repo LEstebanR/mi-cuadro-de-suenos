@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 
 export const BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/lesteban?l=es";
 /** Widget oficial de Buy Me a Coffee: a diferencia de la página normal, sí se puede mostrar dentro de la app. */
-const WIDGET_URL = `https://www.buymeacoffee.com/widget/page/lesteban?description=${encodeURIComponent(
+// l=es fuerza el español aunque el navegador esté en otro idioma
+const WIDGET_URL = `https://www.buymeacoffee.com/widget/page/lesteban?l=es&description=${encodeURIComponent(
   "¡Gracias por apoyar Mi cuadro de sueños!",
 )}&color=${encodeURIComponent("#b8361f")}`;
 
