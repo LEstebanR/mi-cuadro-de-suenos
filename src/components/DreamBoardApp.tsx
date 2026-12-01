@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import BoardCanvas from "./BoardCanvas";
 import Celebration from "./Celebration";
 import { CoffeeFloating } from "./CoffeeLink";
@@ -84,8 +84,10 @@ export default function DreamBoardApp() {
     }
   });
   // en pantallas táctiles «Compartir» es la acción principal; en escritorio, «Descargar»
-  const [isTouch] = useState(() => window.matchMedia("(pointer: coarse)").matches);
-  const shareFirst = canShareFiles && isTouch;
+  // celular (táctil o pantalla angosta): compartir es la acción principal. Se actualiza en vivo
+  // si cambia el tamaño o el modo (por ejemplo, la vista de celular del inspector).
+  const isPhoneLike = useMediaQuery("(pointer: coarse), (max-width: 1023px)");
+  const shareFirst = canShareFiles && isPhoneLike;
   const [tipsSeen, setTipsSeen] = useState(() => {
     try {
       return localStorage.getItem(TIPS_KEY) === "1";
@@ -539,9 +541,16 @@ export default function DreamBoardApp() {
   );
 
   const primaryAction = shareFirst ? (
-    <button type="button" onClick={share} disabled={downloading} className={btnPrimary}>
+    // solo el ícono: el menú del teléfono ya incluye «Guardar imagen»
+    <button
+      type="button"
+      onClick={share}
+      disabled={downloading}
+      aria-label="Compartir o guardar"
+      title="Compartir o guardar"
+      className="grid size-11 place-items-center rounded-lg bg-tomate text-papel hover:bg-tomate-oscuro disabled:opacity-60"
+    >
       {downloading ? <Loader label="Preparando la imagen" /> : <ShareIcon />}
-      {downloading ? "Preparando…" : "Compartir"}
     </button>
   ) : (
     <button type="button" onClick={download} disabled={downloading} className={btnPrimary}>
@@ -1497,4 +1506,17 @@ function waitForSaveDialog(): Promise<void> {
       }
     }, 1200);
   });
+}
+
+/** Coincidencia de una media query que se actualiza en vivo. */
+function useMediaQuery(query: string): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const mql = window.matchMedia(query);
+      mql.addEventListener("change", onChange);
+      return () => mql.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
 }
