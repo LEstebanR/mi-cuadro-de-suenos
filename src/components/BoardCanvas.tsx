@@ -148,7 +148,7 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
       tabIndex={0}
       role="img"
       aria-label={`Vista previa del cuadro (${format === "vertical" ? "vertical para celular" : "horizontal"}). Arrastra fotos y textos para moverlos y la manija de la esquina para cambiar su tamaño. Con el teclado: flechas para mover, + y − para el tamaño.`}
-      className="block h-auto max-h-[65dvh] lg:max-h-[calc(100dvh-230px)] w-auto max-w-full cursor-grab touch-none rounded-sm shadow-[0_18px_50px_-20px_rgba(42,33,24,0.55)] select-none active:cursor-grabbing"
+      className="block h-auto w-full max-w-full sm:max-h-[80dvh] sm:w-auto lg:max-h-[calc(100dvh-230px)] cursor-grab touch-none rounded-sm shadow-[0_18px_50px_-20px_rgba(42,33,24,0.55)] select-none active:cursor-grabbing"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}

@@ -328,7 +328,7 @@ export default function DreamBoardApp() {
   const btnSoft = `${btn} border border-linea bg-papel hover:border-tinta-suave`;
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[1400px] flex-col px-3 pb-8 sm:px-6 lg:h-dvh lg:min-h-0 lg:overflow-hidden lg:pb-3">
+    <div className="mx-auto flex min-h-dvh max-w-[1400px] flex-col px-2 pb-8 sm:px-6 lg:h-dvh lg:min-h-0 lg:overflow-hidden lg:pb-3">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-1 py-4 lg:py-3">
         <h1 className="font-display text-2xl font-black tracking-tight sm:text-3xl">
           Mi cuadro de sueños <span className="text-tomate">2027</span>
