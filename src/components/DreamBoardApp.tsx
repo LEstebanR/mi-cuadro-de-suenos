@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BoardCanvas from "./BoardCanvas";
 import Celebration from "./Celebration";
+import { CoffeeFloating } from "./CoffeeLink";
 import Credits from "./Credits";
 import Footer from "./Footer";
 import CutoutDialog from "./CutoutDialog";
@@ -560,6 +561,7 @@ export default function DreamBoardApp() {
       </main>
 
       <Footer onCredits={() => setCreditsOpen(true)} />
+      <CoffeeFloating />
 
       <PhotoPicker
         open={picker !== null}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import CoffeeLink from "./CoffeeLink";
 
 const CONFETTI_COLORS = ["#b8361f", "#e3a92b", "#285e48", "#2b4c8c", "#f7f2e7", "#efcfc8"];
 
@@ -97,6 +98,10 @@ export default function Celebration({ open, onClose }: { open: boolean; onClose:
         >
           ¡Gracias!
         </button>
+        <p className="relative mt-4 flex flex-col items-center gap-2 text-sm text-tinta">
+          ¿Te gustó? Puedes invitarme un café ☺
+          <CoffeeLink />
+        </p>
       </div>
     </dialog>
   );

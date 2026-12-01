@@ -116,3 +116,29 @@ export function getSticker(img: HTMLImageElement, c: Cutout): HTMLCanvasElement 
   stickerCache.set(c, { img, canvas: out });
   return out;
 }
+
+/** Recorte manual: rellena el contorno dibujado (puntos normalizados 0..1) y lo codifica como máscara. */
+export function cutoutFromPolygon(photoId: string, points: { x: number; y: number }[], imgW: number, imgH: number): Cutout | null {
+  if (points.length < 3) return null;
+  const scale = Math.min(1, MASK_MAX_SIDE / Math.max(imgW, imgH));
+  const w = Math.max(1, Math.round(imgW * scale)), h = Math.max(1, Math.round(imgH * scale));
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d")!;
+  ctx.beginPath();
+  points.forEach((p, i) => (i ? ctx.lineTo(p.x * w, p.y * h) : ctx.moveTo(p.x * w, p.y * h)));
+  ctx.closePath();
+  ctx.fillStyle = "#fff";
+  ctx.fill();
+  const a = ctx.getImageData(0, 0, w, h).data;
+  const fg = new Uint8Array(w * h);
+  let count = 0;
+  for (let i = 0; i < w * h; i++) if (a[i * 4 + 3] >= 128) {
+    fg[i] = 1;
+    count++;
+  }
+  // contornos diminutos (un toque accidental) no cuentan
+  if (count < w * h * 0.005) return null;
+  return encodeCutout(photoId, fg, w, h);
+}

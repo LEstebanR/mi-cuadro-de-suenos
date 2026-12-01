@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getSticker } from "@/lib/cutout";
+import { cutoutFromPolygon, getSticker } from "@/lib/cutout";
 import { segmentAt } from "@/lib/segmenter";
 import type { Cutout, Photo } from "@/lib/types";
 
@@ -21,6 +21,9 @@ export default function CutoutDialog({ photo, current, onApply, onClose }: Props
   const [cutout, setCutout] = useState<Cutout | null>(current && current.photoId === photo?.id ? current : null);
   const [point, setPoint] = useState<{ x: number; y: number } | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "loading", msg: "Preparando el recortador…" });
+  const [mode, setMode] = useState<"auto" | "manual">("auto");
+  const [path, setPath] = useState<{ x: number; y: number }[]>([]);
+  const drawingRef = useRef(false);
 
   useEffect(() => {
     const d = dialogRef.current;
@@ -37,10 +40,11 @@ export default function CutoutDialog({ photo, current, onApply, onClose }: Props
         setCutout(c);
         setStatus({ kind: "ready" });
       } else {
-        setStatus({ kind: "ready", msg: "No encontramos un sujeto ahí. Toca otra parte de la foto." });
+        setStatus({ kind: "ready", msg: "No encontramos un sujeto ahí. Toca otra parte de la foto o dibuja el contorno a mano." });
       }
     } catch {
-      setStatus({ kind: "error", msg: "No se pudo cargar el recortador. Revisa tu conexión e inténtalo de nuevo." });
+      setMode("manual");
+      setStatus({ kind: "error", msg: "El recorte automático no funcionó en este navegador. Dibuja el contorno a mano." });
     }
   };
 
@@ -72,7 +76,19 @@ export default function CutoutDialog({ photo, current, onApply, onClose }: Props
       const [x0, y0, x1, y1] = cutout.bbox;
       ctx.drawImage(getSticker(img, cutout), x0 * canvas.width, y0 * canvas.height, (x1 - x0) * canvas.width, (y1 - y0) * canvas.height);
     }
-    if (point) {
+    if (path.length > 1) {
+      ctx.save();
+      ctx.lineWidth = Math.max(3, canvas.width * 0.006);
+      ctx.lineJoin = ctx.lineCap = "round";
+      ctx.strokeStyle = "#e3a92b";
+      ctx.setLineDash([canvas.width * 0.015, canvas.width * 0.01]);
+      ctx.beginPath();
+      path.forEach((p, i) => (i ? ctx.lineTo(p.x * canvas.width, p.y * canvas.height) : ctx.moveTo(p.x * canvas.width, p.y * canvas.height)));
+      if (!drawingRef.current) ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (point && mode === "auto") {
       const r = Math.max(10, canvas.width * 0.018);
       ctx.beginPath();
       ctx.arc(point.x * canvas.width, point.y * canvas.height, r, 0, Math.PI * 2);
@@ -82,10 +98,43 @@ export default function CutoutDialog({ photo, current, onApply, onClose }: Props
       ctx.strokeStyle = "#fff8ef";
       ctx.stroke();
     }
-  }, [img, cutout, point]);
+  }, [img, cutout, point, path, mode]);
+
+  const norm = (e: React.PointerEvent<HTMLCanvasElement> | React.MouseEvent<HTMLCanvasElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+  };
+
+  const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (mode !== "manual" || !img) return;
+    drawingRef.current = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setCutout(null);
+    setPath([norm(e)]);
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (mode !== "manual" || !drawingRef.current) return;
+    const p = norm(e);
+    setPath((prev) => {
+      const last = prev[prev.length - 1];
+      return last && Math.hypot(p.x - last.x, p.y - last.y) < 0.004 ? prev : [...prev, p];
+    });
+  };
+  const onPointerUp = () => {
+    if (mode !== "manual" || !drawingRef.current || !img || !photo) return;
+    drawingRef.current = false;
+    const c = cutoutFromPolygon(photo.id, path, img.naturalWidth, img.naturalHeight);
+    if (c) {
+      setCutout(c);
+      setStatus({ kind: "ready" });
+    } else {
+      setPath([]);
+      setStatus({ kind: "ready", msg: "Dibuja una figura más grande alrededor del sujeto." });
+    }
+  };
 
   const onCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!img || status.kind === "working") return;
+    if (mode !== "auto" || !img || status.kind === "working") return;
     const r = e.currentTarget.getBoundingClientRect();
     void runAt(img, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
   };
@@ -112,18 +161,47 @@ export default function CutoutDialog({ photo, current, onApply, onClose }: Props
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4 sm:px-6">
+          <div role="radiogroup" aria-label="Forma de recortar" className="flex w-fit rounded-full border border-linea bg-white p-1">
+            {(
+              [
+                ["auto", "Tocar el sujeto"],
+                ["manual", "Dibujar a mano"],
+              ] as const
+            ).map(([m, label]) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={mode === m}
+                onClick={() => {
+                  setMode(m);
+                  setPath([]);
+                  setPoint(null);
+                }}
+                className={`min-h-10 rounded-full px-4 text-sm font-semibold ${mode === m ? "bg-tinta text-papel" : "text-tinta-suave hover:text-tinta"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <p className="text-sm text-tinta-suave">
-            Toca el sujeto que quieres conservar (por ejemplo, el perro). Si el recorte no queda bien, toca otra parte. Todo ocurre en tu navegador.
+            {mode === "auto"
+              ? "Toca el sujeto que quieres conservar (por ejemplo, el perro). Si no queda bien, toca otra parte o dibuja el contorno a mano."
+              : "Con el dedo o el mouse, dibuja el contorno alrededor de lo que quieres conservar y suelta para cerrarlo."}
           </p>
           <div className="relative grid min-h-48 place-items-center overflow-hidden rounded-xl bg-kraft">
             <canvas
               ref={canvasRef}
               onClick={onCanvasClick}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
               role="img"
               aria-label={photo ? `Foto para recortar: ${photo.alt}` : "Foto para recortar"}
-              className={`block h-auto max-h-[56dvh] w-auto max-w-full ${status.kind === "working" ? "cursor-wait opacity-80" : "cursor-crosshair"}`}
+              className={`block h-auto max-h-[56dvh] w-auto max-w-full ${mode === "manual" ? "touch-none" : ""} ${status.kind === "working" ? "cursor-wait opacity-80" : "cursor-crosshair"}`}
             />
-            {(status.kind === "loading" || status.kind === "working") && (
+            {(status.kind === "loading" || status.kind === "working") && mode === "auto" && (
               <span aria-live="polite" className="absolute rounded-full bg-tinta/85 px-4 py-2 text-sm font-semibold text-papel">
                 {status.msg}
               </span>

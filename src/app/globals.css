@@ -50,3 +50,15 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .confeti { animation: none; top: auto; bottom: 8px; }
 }
+
+/* vapor del café del botón flotante */
+@keyframes vapor {
+  0%, 100% { opacity: 0.35; translate: 0 1px; }
+  50% { opacity: 1; translate: 0 -1px; }
+}
+.vapor {
+  animation: vapor 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vapor { animation: none; }
+}
