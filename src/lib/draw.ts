@@ -396,18 +396,22 @@ function drawCard(ctx: CanvasRenderingContext2D, el: BoardElement & { kind: "goa
     ctx.save();
     ctx.translate((rnd() - 0.5) * w * 0.05, sy);
     ctx.rotate(((rnd() - 0.5) * 4 * Math.PI) / 180);
-    ctx.save();
-    ctx.shadowColor = "rgba(30,18,6,0.35)";
-    ctx.shadowBlur = 8 * k;
-    ctx.shadowOffsetY = 3 * k;
-    tornRect(ctx, sw, sh, 2 * k, Math.max(6, sw / 24), rnd);
-    ctx.fillStyle = color.bg;
-    ctx.fill();
-    ctx.restore();
-    ctx.fillStyle = color.fg;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    lines.forEach((l, i) => ctx.fillText(l, 0, (i - (lines.length - 1) / 2) * lh + px * 0.04));
+    if (el.plain) {
+      lines.forEach((l, i) => drawPlainLine(ctx, l, 0, (i - (lines.length - 1) / 2) * lh + px * 0.04, color.bg, k));
+    } else {
+      ctx.save();
+      ctx.shadowColor = "rgba(30,18,6,0.35)";
+      ctx.shadowBlur = 8 * k;
+      ctx.shadowOffsetY = 3 * k;
+      tornRect(ctx, sw, sh, 2 * k, Math.max(6, sw / 24), rnd);
+      ctx.fillStyle = color.bg;
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = color.fg;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      lines.forEach((l, i) => ctx.fillText(l, 0, (i - (lines.length - 1) / 2) * lh + px * 0.04));
+    }
     ctx.restore();
   }
 
@@ -415,7 +419,27 @@ function drawCard(ctx: CanvasRenderingContext2D, el: BoardElement & { kind: "goa
   return { id: el.id, cx, cy, w, h, rot };
 }
 
-/** Texto libre: cada línea es una tira de papel recortada. */
+/** Letras sin fondo: el color elegido con una sombra suave para que se lean sobre fotos y papel. */
+function drawPlainLine(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, fill: string, k: number) {
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const light = isLight(fill);
+  ctx.shadowColor = light ? "rgba(20,12,4,0.7)" : "rgba(255,250,240,0.55)";
+  ctx.shadowBlur = 10 * k;
+  ctx.shadowOffsetY = 2 * k;
+  ctx.fillStyle = fill;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function isLight(hex: string): boolean {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return 0.299 * r + 0.587 * g + 0.114 * b > 150;
+}
+
+/** Texto libre: cada línea es una tira de papel recortada (o solo letras si es «sin fondo»). */
 function drawText(ctx: CanvasRenderingContext2D, el: BoardElement & { kind: "text" }, place: Place, W: number, H: number): HitBox {
   const rnd = mulberry32(el.seed);
   const k = Math.min(W, H) / 1080;
@@ -438,18 +462,22 @@ function drawText(ctx: CanvasRenderingContext2D, el: BoardElement & { kind: "tex
     ctx.save();
     ctx.translate((rnd() - 0.5) * px * 0.3, y);
     ctx.rotate(((rnd() - 0.5) * 3 * Math.PI) / 180);
-    ctx.save();
-    ctx.shadowColor = "rgba(30,18,6,0.32)";
-    ctx.shadowBlur = 8 * k;
-    ctx.shadowOffsetY = 3 * k;
-    tornRect(ctx, sw, sh, 2.2 * k, Math.max(6, sh / 3), rnd);
-    ctx.fillStyle = color.bg;
-    ctx.fill();
-    ctx.restore();
-    ctx.fillStyle = color.fg;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(line, 0, px * 0.05);
+    if (el.plain) {
+      drawPlainLine(ctx, line, 0, px * 0.05, color.bg, k);
+    } else {
+      ctx.save();
+      ctx.shadowColor = "rgba(30,18,6,0.32)";
+      ctx.shadowBlur = 8 * k;
+      ctx.shadowOffsetY = 3 * k;
+      tornRect(ctx, sw, sh, 2.2 * k, Math.max(6, sh / 3), rnd);
+      ctx.fillStyle = color.bg;
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = color.fg;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(line, 0, px * 0.05);
+    }
     ctx.restore();
   });
   ctx.restore();

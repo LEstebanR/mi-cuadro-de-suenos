@@ -95,6 +95,8 @@ export interface GoalElement extends BaseElement {
   color: ColorId;
   /** false = la foto se muestra sin la etiqueta de texto */
   showLabel?: boolean;
+  /** true = etiqueta sin fondo de papel, solo letras */
+  plain?: boolean;
   cutout?: Cutout;
 }
 
@@ -111,6 +113,8 @@ export interface TextElement extends BaseElement {
   color: ColorId;
   /** tamaño de letra en px del lienzo (el lado corto mide siempre 1080) */
   size: number;
+  /** true = sin fondo de papel, solo letras */
+  plain?: boolean;
 }
 
 export type BoardElement = GoalElement | PhotoElement | TextElement;

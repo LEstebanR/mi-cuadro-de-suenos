@@ -318,7 +318,7 @@ export default function DreamBoardApp() {
 
       <main className="grid flex-1 gap-5 lg:grid-cols-[minmax(270px,340px)_1fr] lg:items-start">
         {/* ---- propósitos ---- */}
-        <section aria-labelledby="goals-title" className="rounded-2xl border border-linea bg-papel p-4 sm:p-5 lg:sticky lg:top-4">
+        <section aria-labelledby="goals-title" className={`rounded-2xl border border-linea bg-papel p-4 sm:p-5 lg:sticky lg:top-4 lg:order-none ${hasGoals ? "order-2" : ""}`}>
           <h2 id="goals-title" className="font-display text-xl font-bold">
             {hasGoals ? "Tus propósitos" : "¿Qué quieres lograr en 2027?"}
           </h2>
@@ -432,8 +432,8 @@ export default function DreamBoardApp() {
         </section>
 
         {/* ---- lienzo ---- */}
-        <section aria-label="Tu cuadro" className="flex min-w-0 flex-col gap-3">
-          <div className="flex w-full flex-wrap items-center gap-2">
+        <section aria-label="Tu cuadro" className={`flex min-w-0 flex-col gap-3 lg:order-none ${hasGoals ? "order-1" : ""}`}>
+          <div className="order-2 flex w-full flex-wrap items-center gap-2 lg:order-none">
             <div role="radiogroup" aria-label="Formato" className="flex rounded-full border border-linea bg-papel p-1">
               {(
                 [
@@ -490,8 +490,8 @@ export default function DreamBoardApp() {
             </button>
           </div>
 
-          <div className="flex flex-col items-center gap-4 lg:flex-row lg:items-start lg:justify-center">
-            <div className="flex w-full min-w-0 flex-1 justify-center">
+          <div className="contents lg:flex lg:flex-row lg:items-start lg:justify-center lg:gap-4">
+            <div className="order-1 flex w-full min-w-0 flex-1 justify-center lg:order-none">
             <BoardCanvas
               board={board}
               format={format}
@@ -519,11 +519,12 @@ export default function DreamBoardApp() {
               onText={(id, text) => patch(id, (e) => ({ ...e, text }) as BoardElement)}
               onToggleLabel={(id) => patch(id, (e) => (e.kind === "goal" ? { ...e, showLabel: e.showLabel === false } : e))}
               onCutout={setCutoutId}
+              onTogglePlain={(id) => patch(id, (e) => (e.kind === "photo" ? e : { ...e, plain: !e.plain }))}
             />
           </div>
 
           {message && (
-            <p role="status" className="self-center rounded-full bg-tinta px-4 py-2 text-sm text-papel">
+            <p role="status" className="order-4 self-center rounded-full bg-tinta px-4 py-2 text-sm text-papel lg:order-none">
               {message}
             </p>
           )}
@@ -569,11 +570,12 @@ interface PanelProps {
   onText: (id: string, t: string) => void;
   onToggleLabel: (id: string) => void;
   onCutout: (id: string) => void;
+  onTogglePlain: (id: string) => void;
 }
 
-function ElementPanel({ el, onDone, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText, onToggleLabel, onCutout }: PanelProps) {
+function ElementPanel({ el, onDone, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText, onToggleLabel, onCutout, onTogglePlain }: PanelProps) {
   const shell =
-    "w-full rounded-2xl border border-linea bg-papel p-4 lg:sticky lg:top-4 lg:w-72 lg:shrink-0";
+    "order-3 w-full rounded-2xl border border-linea bg-papel p-4 lg:order-none lg:sticky lg:top-4 lg:w-72 lg:shrink-0";
   if (!el) {
     return (
       <aside className={shell} aria-label="Ayuda">
@@ -663,6 +665,10 @@ function ElementPanel({ el, onDone, onChangePhoto, onChoosePhoto, onResize, onRo
 
         {(el.kind === "text" || (el.kind === "goal" && el.showLabel !== false)) && (
           <>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-linea bg-white px-3 text-sm font-semibold">
+              <input type="checkbox" role="switch" checked={!el.plain} onChange={() => onTogglePlain(el.id)} className="size-5 accent-tomate" />
+              Fondo de papel
+            </label>
             <div role="radiogroup" aria-label="Fuente" className="grid grid-cols-4 gap-1.5">
               {FONTS.map((f) => (
                 <button
