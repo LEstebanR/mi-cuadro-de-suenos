@@ -16,7 +16,7 @@ export default function CoffeeLink({ className = "" }: { className?: string }) {
   );
 }
 
-/** Botón flotante en la esquina inferior derecha. En celular, texto corto: «¿Un café?». */
+/** Botón flotante en la esquina inferior derecha. */
 export function CoffeeFloating() {
   return (
     <a
@@ -32,8 +32,7 @@ export function CoffeeFloating() {
           <path className="vapor" d="M7 2c0 1 1 1 1 2M11 2c0 1 1 1 1 2M15 2c0 1 1 1 1 2" />
         </svg>
       </span>
-      <span className="text-sm sm:hidden">¿Un café?</span>
-      <span className="hidden sm:inline">Invítame un café</span>
+      <span className="text-sm sm:text-base">Invítame un café</span>
     </a>
   );
 }
