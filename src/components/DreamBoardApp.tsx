@@ -579,10 +579,30 @@ export default function DreamBoardApp() {
 
       <main className="flex flex-1 flex-col gap-4 lg:min-h-0 lg:flex-row lg:items-start lg:gap-5">
         {/* ---- propósitos (plegable en escritorio) ---- */}
+        {/* escritorio: con una pieza elegida, su panel ocupa la columna de los propósitos (no tapa el cuadro) */}
+        {selected && (
+          <ElementPanel
+            key={`d-${selected.id}`}
+            variant="desktop"
+            el={selected}
+            onDone={() => setSelectedId(null)}
+            onChangePhoto={changePhoto}
+            onChoosePhoto={(id) => setPicker({ mode: "replace", id })}
+            onResize={resize}
+            onRotate={rotate}
+            onRemove={remove}
+            onFont={(id, font) => patch(id, (e) => ({ ...e, font }) as BoardElement)}
+            onColor={(id, color) => patch(id, (e) => ({ ...e, color }) as BoardElement)}
+            onText={(id, text) => patch(id, (e) => ({ ...e, text }) as BoardElement)}
+            onToggleLabel={(id) => patch(id, (e) => (e.kind === "goal" ? { ...e, showLabel: e.showLabel === false } : e))}
+            onCutout={setCutoutId}
+            onTogglePlain={(id) => patch(id, (e) => (e.kind === "photo" ? e : { ...e, plain: !e.plain }))}
+          />
+        )}
         {goalsOpen || !hasGoals ? (
           <section
             aria-labelledby="goals-title"
-            className={`order-2 rounded-3xl bg-papel/80 p-4 shadow-[0_1px_3px_rgba(42,33,24,0.08)] sm:p-5 lg:order-none lg:max-h-full lg:w-[300px] lg:shrink-0 lg:overflow-y-auto ${hasGoals ? "" : "order-1"}`}
+            className={`order-2 rounded-3xl bg-papel/80 p-4 shadow-[0_1px_3px_rgba(42,33,24,0.08)] sm:p-5 lg:order-none lg:max-h-full lg:w-[300px] lg:shrink-0 lg:overflow-y-auto ${hasGoals ? "" : "order-1"} ${selected ? "lg:hidden" : ""}`}
           >
             <div className="flex items-center gap-2">
               <h2 id="goals-title" className="font-display text-lg font-bold">
@@ -735,7 +755,7 @@ export default function DreamBoardApp() {
           <button
             type="button"
             onClick={() => setGoalsOpen(true)}
-            className="order-2 hidden shrink-0 flex-col items-center gap-2 rounded-3xl bg-papel/80 px-2.5 py-4 text-tinta-suave shadow-[0_1px_3px_rgba(42,33,24,0.08)] hover:text-tinta lg:order-none lg:flex"
+            className={`order-2 hidden shrink-0 flex-col items-center gap-2 rounded-3xl bg-papel/80 px-2.5 py-4 text-tinta-suave shadow-[0_1px_3px_rgba(42,33,24,0.08)] hover:text-tinta lg:order-none ${selected ? "" : "lg:flex"}`}
             aria-label={`Mostrar propósitos (${goals.length})`}
             title="Mostrar propósitos"
           >
@@ -790,26 +810,7 @@ export default function DreamBoardApp() {
 
       <Footer onCredits={() => setCreditsOpen(true)} />
 
-      {/* panel de edición: flotante en escritorio, hoja inferior en celular */}
-      {selected && (
-        <ElementPanel
-          key={`d-${selected.id}`}
-          variant="desktop"
-          el={selected}
-          onDone={() => setSelectedId(null)}
-          onChangePhoto={changePhoto}
-          onChoosePhoto={(id) => setPicker({ mode: "replace", id })}
-          onResize={resize}
-          onRotate={rotate}
-          onRemove={remove}
-          onFont={(id, font) => patch(id, (e) => ({ ...e, font }) as BoardElement)}
-          onColor={(id, color) => patch(id, (e) => ({ ...e, color }) as BoardElement)}
-          onText={(id, text) => patch(id, (e) => ({ ...e, text }) as BoardElement)}
-          onToggleLabel={(id) => patch(id, (e) => (e.kind === "goal" ? { ...e, showLabel: e.showLabel === false } : e))}
-          onCutout={setCutoutId}
-          onTogglePlain={(id) => patch(id, (e) => (e.kind === "photo" ? e : { ...e, plain: !e.plain }))}
-        />
-      )}
+      {/* panel de edición en celular: hoja inferior */}
       {selected && sheetOpen && (
         <ElementPanel
           key={`s-${selected.id}`}
@@ -842,7 +843,7 @@ export default function DreamBoardApp() {
           onDone={() => setSelectedId(null)}
         />
       ) : null}
-      <CoffeeFloating hiddenOnMobile={selected !== null} />
+      <CoffeeFloating compactOnMobile={selected !== null} />
       <WallpaperPreview
         open={previewOpen}
         board={board}
@@ -901,8 +902,8 @@ interface PanelProps {
 
 function ElementPanel({ el, variant, onDone, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText, onToggleLabel, onCutout, onTogglePlain }: PanelProps) {
   const shell =
-    variant === "desktop"
-      ? "panel-in fixed top-28 right-6 z-30 hidden max-h-[calc(100dvh-9rem)] w-72 overflow-y-auto rounded-3xl bg-papel/95 p-4 shadow-[0_24px_60px_-24px_rgba(42,33,24,0.45)] ring-1 ring-black/5 backdrop-blur lg:block"
+    variant === "desktop" // columna izquierda en escritorio
+      ? "panel-in hidden max-h-full w-[300px] shrink-0 overflow-y-auto rounded-3xl bg-papel/90 p-4 shadow-[0_1px_3px_rgba(42,33,24,0.08)] lg:block"
       : "sheet-in fixed inset-x-0 bottom-0 z-40 max-h-[72dvh] overflow-y-auto rounded-t-3xl bg-papel p-4 pb-6 shadow-[0_-20px_50px_-20px_rgba(42,33,24,0.5)] lg:hidden";
   const chip = "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white px-3 text-sm font-semibold shadow-[0_1px_2px_rgba(42,33,24,0.08)] hover:bg-crema";
   const label = el.kind === "goal" ? "Propósito" : el.kind === "photo" ? "Foto" : "Texto";
