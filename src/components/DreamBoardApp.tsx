@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BoardCanvas from "./BoardCanvas";
 import Credits from "./Credits";
+import CutoutDialog from "./CutoutDialog";
 import PhotoPicker from "./PhotoPicker";
 import {
   createGoals,
@@ -50,6 +51,7 @@ export default function DreamBoardApp() {
   const [renderKey, setRenderKey] = useState(0);
   const [picker, setPicker] = useState<PickerTarget>(null);
   const [creditsOpen, setCreditsOpen] = useState(false);
+  const [cutoutId, setCutoutId] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -59,6 +61,10 @@ export default function DreamBoardApp() {
   const goals = goalsOf(board);
   const hasGoals = goals.length > 0;
   const selected = board.elements.find((e) => e.id === selectedId) ?? null;
+  const cutoutEl = (() => {
+    const e = board.elements.find((x) => x.id === cutoutId);
+    return e && e.kind !== "text" ? e : null;
+  })();
 
   /* ---------- catálogo (local + comunidad) ---------- */
   useEffect(() => {
@@ -512,6 +518,7 @@ export default function DreamBoardApp() {
               onColor={(id, color) => patch(id, (e) => ({ ...e, color }) as BoardElement)}
               onText={(id, text) => patch(id, (e) => ({ ...e, text }) as BoardElement)}
               onToggleLabel={(id) => patch(id, (e) => (e.kind === "goal" ? { ...e, showLabel: e.showLabel === false } : e))}
+              onCutout={setCutoutId}
             />
           </div>
 
@@ -532,6 +539,15 @@ export default function DreamBoardApp() {
         onUploaded={onUploaded}
         onClose={() => setPicker(null)}
       />
+      {cutoutEl && (
+        <CutoutDialog
+          key={`${cutoutEl.id}:${cutoutEl.photoId}`}
+          photo={cutoutEl.photoId ? (photoMap.get(cutoutEl.photoId) ?? null) : null}
+          current={cutoutEl.cutout}
+          onApply={(c) => patch(cutoutEl.id, (e) => (e.kind === "text" ? e : { ...e, cutout: c ?? undefined }))}
+          onClose={() => setCutoutId(null)}
+        />
+      )}
       <Credits open={creditsOpen} photos={photos} onClose={() => setCreditsOpen(false)} />
     </div>
   );
@@ -552,9 +568,10 @@ interface PanelProps {
   onColor: (id: string, c: ColorId) => void;
   onText: (id: string, t: string) => void;
   onToggleLabel: (id: string) => void;
+  onCutout: (id: string) => void;
 }
 
-function ElementPanel({ el, onDone, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText, onToggleLabel }: PanelProps) {
+function ElementPanel({ el, onDone, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText, onToggleLabel, onCutout }: PanelProps) {
   const shell =
     "w-full rounded-2xl border border-linea bg-papel p-4 lg:sticky lg:top-4 lg:w-72 lg:shrink-0";
   if (!el) {
@@ -609,23 +626,33 @@ function ElementPanel({ el, onDone, onChangePhoto, onChoosePhoto, onResize, onRo
         )}
 
         {el.kind !== "text" && (
-          <div className="flex gap-1.5">
-            <button type="button" className={chip} onClick={() => onChangePhoto(el.id)}>
-              Cambiar foto
+          <>
+            <div className="flex gap-1.5">
+              <button type="button" className={chip} onClick={() => onChangePhoto(el.id)}>
+                Cambiar foto
+              </button>
+              <button type="button" className={chip} onClick={() => onChoosePhoto(el.id)}>
+                Elegir…
+              </button>
+            </div>
+            <button type="button" className={chip} onClick={() => onCutout(el.id)} disabled={!el.photoId}>
+              <ScissorsIcon />
+              {el.cutout && el.cutout.photoId === el.photoId ? "Ajustar recorte" : "Recortar silueta"}
             </button>
-            <button type="button" className={chip} onClick={() => onChoosePhoto(el.id)}>
-              Elegir…
-            </button>
-          </div>
+          </>
         )}
 
         <div className="flex gap-1.5" role="group" aria-label="Tamaño y giro">
-          <button type="button" className={chip} aria-label="Reducir" title="Reducir" onClick={() => onResize(el.id, 1 / 1.12)}>
-            −
+          <button type="button" className={chip} title="Reducir" onClick={() => onResize(el.id, 1 / 1.12)}>
+            <ShrinkIcon />
+            Reducir
           </button>
-          <button type="button" className={chip} aria-label="Ampliar" title="Ampliar" onClick={() => onResize(el.id, 1.12)}>
-            +
+          <button type="button" className={chip} title="Ampliar" onClick={() => onResize(el.id, 1.12)}>
+            <GrowIcon />
+            Ampliar
           </button>
+        </div>
+        <div className="flex gap-1.5" role="group" aria-label="Girar">
           <button type="button" className={chip} aria-label="Girar a la izquierda" title="Girar a la izquierda" onClick={() => onRotate(el.id, -4)}>
             ↺
           </button>
@@ -676,5 +703,37 @@ function ElementPanel({ el, onDone, onChangePhoto, onChoosePhoto, onResize, onRo
         </button>
       </div>
     </aside>
+  );
+}
+
+/* ---------- íconos ---------- */
+
+const iconProps = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+
+/** Flechas hacia afuera: ampliar */
+function GrowIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+    </svg>
+  );
+}
+
+/** Flechas hacia adentro: reducir */
+function ShrinkIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
+    </svg>
+  );
+}
+
+function ScissorsIcon() {
+  return (
+    <svg {...iconProps}>
+      <circle cx="6" cy="6" r="3" />
+      <circle cx="6" cy="18" r="3" />
+      <path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12" />
+    </svg>
   );
 }

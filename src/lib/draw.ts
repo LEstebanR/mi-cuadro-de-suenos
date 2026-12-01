@@ -1,4 +1,5 @@
 // Dibujo en Canvas 2D. La vista previa y el PNG usan exactamente esta función.
+import { getSticker } from "./cutout";
 import {
   CANVAS_SIZES,
   COLORS,
@@ -299,18 +300,17 @@ function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: numb
   ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
 }
 
-/** Tarjeta de foto como recorte de revista: papel, foto y (si es meta) etiqueta con el texto. */
-function drawCard(ctx: CanvasRenderingContext2D, el: BoardElement & { kind: "goal" | "photo" }, place: Place, W: number, H: number, opts: DrawOptions): HitBox {
-  const rnd = mulberry32(el.seed);
-  const k = Math.min(W, H) / 1080;
-  const w = place.w * W, h = w * place.aspect;
-  const cx = place.x * W, cy = place.y * H, rot = (place.rot * Math.PI) / 180;
-  const margin = Math.max(6, w * 0.035);
-
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(rot);
-
+/** Tarjeta rectangular: papel rasgado con sombra y la foto encima. */
+function drawPaperPhoto(
+  ctx: CanvasRenderingContext2D,
+  el: BoardElement & { kind: "goal" | "photo" },
+  w: number,
+  h: number,
+  margin: number,
+  k: number,
+  rnd: () => number,
+  img: ImageState | undefined,
+) {
   // papel con sombra
   ctx.save();
   ctx.shadowColor = "rgba(45,28,10,0.38)";
@@ -327,8 +327,6 @@ function drawCard(ctx: CanvasRenderingContext2D, el: BoardElement & { kind: "goa
   ctx.save();
   tornRect(ctx, pw, ph, margin * 0.12, Math.max(10, w / 18), rnd);
   ctx.clip();
-  const photo = el.photoId ? opts.photos.get(el.photoId) : undefined;
-  const img = photo ? opts.images.get(photo.id) : undefined;
   if (img instanceof HTMLImageElement) {
     drawCover(ctx, img, -pw / 2, -ph / 2, pw, ph);
     // tono de papel impreso
@@ -350,6 +348,37 @@ function drawCard(ctx: CanvasRenderingContext2D, el: BoardElement & { kind: "goa
     }
   }
   ctx.restore();
+}
+
+/** Tarjeta de foto como recorte de revista: papel, foto y (si es meta) etiqueta con el texto. */
+function drawCard(ctx: CanvasRenderingContext2D, el: BoardElement & { kind: "goal" | "photo" }, place: Place, W: number, H: number, opts: DrawOptions): HitBox {
+  const rnd = mulberry32(el.seed);
+  const k = Math.min(W, H) / 1080;
+  const photo = el.photoId ? opts.photos.get(el.photoId) : undefined;
+  const img = photo ? opts.images.get(photo.id) : undefined;
+  // silueta recortada: solo si pertenece a la foto actual y la foto cargó
+  const sticker = img instanceof HTMLImageElement && el.cutout && el.cutout.photoId === el.photoId ? getSticker(img, el.cutout) : null;
+  const w = place.w * W;
+  const h = sticker ? w * (sticker.height / sticker.width) : w * place.aspect;
+  const cx = place.x * W, cy = place.y * H, rot = (place.rot * Math.PI) / 180;
+  const margin = sticker ? Math.max(4, w * 0.02) : Math.max(6, w * 0.035);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+
+  if (sticker) {
+    ctx.save();
+    ctx.shadowColor = "rgba(45,28,10,0.42)";
+    ctx.shadowBlur = 18 * k;
+    ctx.shadowOffsetX = 4 * k;
+    ctx.shadowOffsetY = 8 * k;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(sticker, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  } else {
+    drawPaperPhoto(ctx, el, w, h, margin, k, rnd, img);
+  }
 
   // la etiqueta se puede ocultar, salvo si la foto falló (así el propósito sigue visible)
   const labelVisible = el.kind === "goal" && (el.showLabel !== false || !(img instanceof HTMLImageElement));

@@ -66,6 +66,17 @@ export const COLORS = [
 ] as const;
 export type ColorId = (typeof COLORS)[number]["id"];
 
+/** Silueta recortada de una foto: máscara de 1 bit comprimida en base64. */
+export interface Cutout {
+  /** foto a la que pertenece; si la foto cambia, el recorte deja de aplicarse */
+  photoId: string;
+  w: number;
+  h: number;
+  bits: string;
+  /** caja del sujeto en fracciones de la foto: [x0, y0, x1, y1] */
+  bbox: [number, number, number, number];
+}
+
 interface BaseElement {
   id: string;
   /** El mayor queda encima. */
@@ -84,11 +95,13 @@ export interface GoalElement extends BaseElement {
   color: ColorId;
   /** false = la foto se muestra sin la etiqueta de texto */
   showLabel?: boolean;
+  cutout?: Cutout;
 }
 
 export interface PhotoElement extends BaseElement {
   kind: "photo";
   photoId: string;
+  cutout?: Cutout;
 }
 
 export interface TextElement extends BaseElement {
