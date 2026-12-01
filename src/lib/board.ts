@@ -43,11 +43,13 @@ export function loadBoard(): Board | null {
   }
 }
 
-export function saveBoard(board: Board) {
+/** Devuelve false si el navegador no deja guardar (modo privado o almacenamiento lleno). */
+export function saveBoard(board: Board): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(board));
+    return true;
   } catch {
-    /* almacenamiento lleno o bloqueado: se sigue sin guardar */
+    return false;
   }
 }
 
@@ -66,9 +68,9 @@ export function resolvePlace(b: Board, el: BoardElement, format: Format): Place 
   if (saved) return saved;
   if (el.kind === "goal") {
     const goals = goalsOf(b);
-    return autoPlace(format, goals.indexOf(el), goals.length, el.seed);
+    return autoPlace(format, goals.indexOf(el), goals.length, el.seed, b.lockSpace);
   }
-  if (el.kind === "text") return el.id === TITLE_ID ? titlePlace(format) : { ...loosePlace(format, el.seed), w: 0, aspect: 0 };
+  if (el.kind === "text") return el.id === TITLE_ID ? titlePlace(format, b.lockSpace) : { ...loosePlace(format, el.seed), w: 0, aspect: 0 };
   return loosePlace(format, el.seed);
 }
 
@@ -136,4 +138,22 @@ export function moveGoal(b: Board, id: string, dir: -1 | 1): Board {
     e.id === a.id ? { ...c, place: a.place } : e.id === c.id ? { ...a, place: c.place } : e,
   );
   return { ...filled, elements: order };
+}
+
+/**
+ * Activa o quita el espacio para la hora y reacomoda en formato celular el título y las tarjetas
+ * de propósitos (las fotos y textos agregados a mano se quedan donde están).
+ */
+export function setLockSpace(b: Board, on: boolean): Board {
+  const base: Board = {
+    ...b,
+    lockSpace: on,
+    elements: b.elements.map((e) => {
+      if (e.kind === "goal" || e.id === TITLE_ID) {
+        return { ...e, place: { ...e.place, vertical: undefined } };
+      }
+      return e;
+    }),
+  };
+  return fillPlaces(base, "vertical");
 }

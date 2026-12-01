@@ -136,6 +136,8 @@ export interface Board {
   format: Format;
   /** opcional para borradores guardados antes de existir esta opción */
   background?: BackgroundId;
+  /** formato celular: dejar libre la zona de la hora y de los accesos (para usarlo de fondo de pantalla) */
+  lockSpace?: boolean;
   elements: BoardElement[];
 }
 

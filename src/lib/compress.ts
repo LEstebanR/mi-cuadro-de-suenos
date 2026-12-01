@@ -1,9 +1,9 @@
 /**
- * Comprime en el navegador antes de subir: lado mayor ≤ 1600 px (sobra para un lienzo de 1920 px
- * donde cada foto ocupa una fracción) y WebP calidad 0,85, visualmente sin pérdida apreciable.
- * Si el navegador no codifica WebP, usa JPEG 0,88. También elimina EXIF (ubicación, cámara…).
+ * Optimiza en el navegador antes de guardar: lado mayor ≤ 1280 px (en el cuadro cada foto ocupa como
+ * mucho ~1000 px) y WebP calidad 0,82, sin pérdida visible. Si el navegador no codifica WebP, usa
+ * JPEG 0,85. También elimina EXIF (ubicación, cámara…).
  */
-export const MAX_SIDE = 1600;
+export const MAX_SIDE = 1280;
 
 const toBlob = (c: HTMLCanvasElement, type: string, q: number) =>
   new Promise<Blob | null>((resolve) => c.toBlob(resolve, type, q));
@@ -22,13 +22,13 @@ export async function compressImage(file: File): Promise<{ blob: Blob; width: nu
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
 
-  let blob = await toBlob(canvas, "image/webp", 0.85);
+  let blob = await toBlob(canvas, "image/webp", 0.82);
   if (!blob || blob.type !== "image/webp") {
     // JPEG no tiene transparencia: fondo blanco debajo
     ctx.globalCompositeOperation = "destination-over";
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, width, height);
-    blob = await toBlob(canvas, "image/jpeg", 0.88);
+    blob = await toBlob(canvas, "image/jpeg", 0.85);
   }
   if (!blob) throw new Error("No se pudo comprimir la imagen.");
   // si la original ya era más liviana y del tamaño adecuado, se usa tal cual

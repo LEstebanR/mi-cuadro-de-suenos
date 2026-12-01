@@ -22,6 +22,7 @@ import {
   randomSeed,
   resolvePlace,
   saveBoard,
+  setLockSpace,
   updateElement,
   usedPhotoIds,
 } from "@/lib/board";
@@ -45,6 +46,17 @@ import {
   type Photo,
 } from "@/lib/types";
 
+const TIPS_KEY = "mi-cuadro-pistas";
+const EXAMPLE_GOALS = [
+  "Viajar a Japón",
+  "Correr una maratón",
+  "Ahorrar para el fondo de emergencia",
+  "Aprender inglés",
+  "Adoptar un perro",
+  "Leer 12 libros",
+  "Comprar mi casa",
+  "Meditar cada mañana",
+];
 const EXAMPLES = "Correr una maratón en Buenos Aires\nAhorrar para el fondo de emergencia\nAprender inglés\nViajar a la playa con mi familia";
 
 type PickerTarget = { mode: "add" } | { mode: "replace"; id: string } | null;
@@ -59,6 +71,26 @@ export default function DreamBoardApp() {
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  // compartir con el menú nativo en pantallas táctiles que acepten archivos; en escritorio se descarga
+  const [canShareFiles] = useState(() => {
+    try {
+      return (
+        window.matchMedia("(pointer: coarse)").matches &&
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [new File([""], "x.png", { type: "image/png" })] })
+      );
+    } catch {
+      return false;
+    }
+  });
+  const [tipsSeen, setTipsSeen] = useState(() => {
+    try {
+      return localStorage.getItem(TIPS_KEY) === "1";
+    } catch {
+      return true;
+    }
+  });
+  const storageWarnedRef = useRef(false);
   const [cutoutId, setCutoutId] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -154,7 +186,14 @@ export default function DreamBoardApp() {
 
   /* ---------- guardado del borrador ---------- */
   useEffect(() => {
-    const t = setTimeout(() => saveBoard(board), 200);
+    const t = setTimeout(() => {
+      if (!saveBoard(board) && !storageWarnedRef.current) {
+        storageWarnedRef.current = true;
+        const msg = "Este navegador no deja guardar tu borrador (¿modo privado?). Descarga tu cuadro antes de salir.";
+        setMessage(msg);
+        setTimeout(() => setMessage((m) => (m === msg ? null : m)), 7000);
+      }
+    }, 200);
     return () => clearTimeout(t);
   }, [board]);
 
@@ -221,7 +260,7 @@ export default function DreamBoardApp() {
           z: maxZ(next) + 1,
           seed,
           place: {
-            vertical: autoPlace("vertical", g.length, g.length + 1, seed),
+            vertical: autoPlace("vertical", g.length, g.length + 1, seed, next.lockSpace),
             horizontal: autoPlace("horizontal", g.length, g.length + 1, seed),
           },
         };
@@ -318,23 +357,45 @@ export default function DreamBoardApp() {
   const rotate = (id: string, deg: number) =>
     setBoard((b) => updateElement(b, id, (e) => ({ ...e, place: { ...e.place, [b.format]: { ...resolvePlace(b, e, b.format), rot: resolvePlace(b, e, b.format).rot + deg } } })));
 
+  const fileName = format === "vertical" ? "mi-cuadro-de-suenos-2027.png" : "mi-cuadro-de-suenos-2027-horizontal.png";
+
+  /** El PNG final: mismo dibujo que la vista previa, sin selección ni guías. */
+  const renderPng = async (): Promise<Blob> => {
+    await ensureFonts();
+    await Promise.all(neededIds.map(loadImage));
+    const { w, h } = CANVAS_SIZES[format];
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d")!;
+    drawBoard(ctx, board, format, { photos: photoMap, images: images, selectedId: null }, (el) => resolvePlace(board, el, format));
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
+    if (!blob) throw new Error("toBlob");
+    return blob;
+  };
+
+  const share = async () => {
+    setDownloading(true);
+    try {
+      const file = new File([await renderPng()], fileName, { type: "image/png" });
+      await navigator.share({ files: [file], title: "Mi cuadro de sueños 2027" });
+      setCelebrate(true);
+    } catch (e) {
+      // cerrar el menú de compartir no es un error
+      if (!(e instanceof DOMException && e.name === "AbortError")) flash("No se pudo compartir. Prueba con «Descargar».");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   const download = async () => {
     setDownloading(true);
     try {
-      await ensureFonts();
-      await Promise.all(neededIds.map(loadImage));
-      const { w, h } = CANVAS_SIZES[format];
-      const canvas = document.createElement("canvas");
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext("2d")!;
-      drawBoard(ctx, board, format, { photos: photoMap, images: images, selectedId: null }, (el) => resolvePlace(board, el, format));
-      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
-      if (!blob) throw new Error("toBlob");
+      const blob = await renderPng();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = format === "vertical" ? "mi-cuadro-de-suenos-2027.png" : "mi-cuadro-de-suenos-2027-horizontal.png";
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -394,6 +455,18 @@ export default function DreamBoardApp() {
                 placeholder={EXAMPLES}
                 className="w-full resize-y rounded-xl border border-linea bg-white p-3 leading-relaxed placeholder:text-tinta-suave/60"
               />
+              <div className="flex flex-wrap gap-1.5" aria-label="Ideas para empezar">
+                {EXAMPLE_GOALS.filter((x) => !draftLines.includes(x)).slice(0, 6).map((x) => (
+                  <button
+                    key={x}
+                    type="button"
+                    onClick={() => setDraft((d) => (d.trim() ? `${d.replace(/\s+$/, "")}\n${x}` : x))}
+                    className="rounded-full border border-linea bg-white px-3 py-1.5 text-xs text-tinta-suave transition-colors hover:border-tinta-suave hover:text-tinta"
+                  >
+                    + {x}
+                  </button>
+                ))}
+              </div>
               <div className="flex items-center justify-between text-sm">
                 <span className={draftLines.length > MAX_GOALS ? "font-semibold text-tomate" : "text-tinta-suave"} aria-live="polite">
                   {draftLines.length > MAX_GOALS ? `Son ${draftLines.length}: deja máximo ${MAX_GOALS}` : `${draftLines.length} de ${MAX_GOALS}`}
@@ -565,18 +638,47 @@ export default function DreamBoardApp() {
                 <EyeIcon />
               </button>
             </div>
-            <button
-              type="button"
-              onClick={download}
-              disabled={downloading}
-              className={`${btn} ml-auto min-h-12 bg-tomate px-5 text-papel hover:bg-tomate-oscuro disabled:opacity-60`}
-            >
-              {downloading ? "Preparando…" : "Descargar PNG"}
-            </button>
+            {canShareFiles ? (
+              <div className="ml-auto flex items-center gap-1">
+                <button type="button" className={iconTool} onClick={download} disabled={downloading} aria-label="Descargar PNG" title="Descargar PNG">
+                  <DownloadIcon />
+                </button>
+                <button
+                  type="button"
+                  onClick={share}
+                  disabled={downloading}
+                  className={`${btn} min-h-12 bg-tomate px-5 text-papel hover:bg-tomate-oscuro disabled:opacity-60`}
+                >
+                  <ShareIcon />
+                  {downloading ? "Preparando…" : "Compartir"}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={download}
+                disabled={downloading}
+                className={`${btn} ml-auto min-h-12 bg-tomate px-5 text-papel hover:bg-tomate-oscuro disabled:opacity-60`}
+              >
+                {downloading ? "Preparando…" : "Descargar PNG"}
+              </button>
+            )}
           </div>
 
           <div className={wide ? "contents" : "contents lg:flex lg:flex-row lg:items-start lg:justify-center lg:gap-4"}>
-            <div className={`order-2 flex w-full min-w-0 flex-1 justify-center lg:order-none ${wide ? "lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:items-start" : ""}`}>
+            <div className={`order-2 relative flex w-full min-w-0 flex-1 justify-center lg:order-none ${wide ? "lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:items-start" : ""}`}>
+            {selected && !tipsSeen && (
+              <FirstTips
+                onDone={() => {
+                  setTipsSeen(true);
+                  try {
+                    localStorage.setItem(TIPS_KEY, "1");
+                  } catch {
+                    /* sin almacenamiento: se volverán a mostrar */
+                  }
+                }}
+              />
+            )}
             <BoardCanvas
               board={board}
               format={format}
@@ -634,7 +736,15 @@ export default function DreamBoardApp() {
         />
       ) : null}
       <CoffeeFloating hiddenOnMobile={selected !== null} />
-      <WallpaperPreview open={previewOpen} board={board} format={format} photos={photoMap} images={images} onClose={() => setPreviewOpen(false)} />
+      <WallpaperPreview
+        open={previewOpen}
+        board={board}
+        format={format}
+        photos={photoMap}
+        images={images}
+        onToggleLockSpace={() => setBoard((b) => setLockSpace(b, !b.lockSpace))}
+        onClose={() => setPreviewOpen(false)}
+      />
 
       <PhotoPicker
         open={picker !== null}
@@ -966,5 +1076,54 @@ function CheckIcon() {
     <svg {...iconProps}>
       <path d="M20 6 9 17l-5-5" />
     </svg>
+  );
+}
+
+function ShareIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M12 3v12M7 8l5-5 5 5" />
+      <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+    </svg>
+  );
+}
+
+function DownloadIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M12 3v12M7 10l5 5 5-5" />
+      <path d="M5 21h14" />
+    </svg>
+  );
+}
+
+/* ---------- pistas de primer uso (una sola vez) ---------- */
+
+function FirstTips({ onDone }: { onDone: () => void }) {
+  const [touch] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
+  useEffect(() => {
+    const t = setTimeout(onDone, 9000);
+    return () => clearTimeout(t);
+  }, [onDone]);
+  const tips = touch
+    ? ["Arrastra la pieza elegida para moverla", "Pellizca con dos dedos para el tamaño y el giro", "Desliza fuera de la pieza para bajar"]
+    : ["Arrastra para mover; lo último queda encima", "Usa la manija roja para el tamaño", "Ctrl/⌘ Z deshace cualquier cambio"];
+  return (
+    <div
+      role="status"
+      className="pointer-events-auto absolute top-3 left-1/2 z-20 w-[min(92%,22rem)] -translate-x-1/2 rounded-2xl bg-tinta/92 px-4 py-3 text-papel shadow-xl backdrop-blur"
+    >
+      <ul className="space-y-1 text-sm">
+        {tips.map((t) => (
+          <li key={t} className="flex gap-2">
+            <span aria-hidden className="text-mostaza">•</span>
+            {t}
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={onDone} className="mt-2 text-sm font-semibold text-mostaza underline-offset-4 hover:underline">
+        Entendido
+      </button>
+    </div>
   );
 }
