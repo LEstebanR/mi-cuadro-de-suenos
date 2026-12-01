@@ -1,6 +1,6 @@
 export default function Footer({ onCredits }: { onCredits: () => void }) {
   return (
-    <footer className="mt-10 w-full lg:mt-3">
+    <footer className="mt-8 w-full text-sm lg:mt-2">
       <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-3 sm:gap-x-2">
         <a
           href="https://github.com/LEstebanR/mi-cuadro-de-suenos"
@@ -14,7 +14,7 @@ export default function Footer({ onCredits }: { onCredits: () => void }) {
             <path d="M9 18c-4.51 2-5-2-7-2" />
           </svg>
         </a>
-        <div aria-hidden className="mx-2 h-[30px] w-[0.5px] rotate-[20deg] bg-tomate" />
+        <div aria-hidden className="mx-2 h-[30px] w-[0.5px] rotate-[20deg] bg-tinta/20" />
         <div className="flex items-center gap-x-1 text-xs sm:text-base">
           <span className="text-tinta-suave">Hecho con</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-red-500" aria-label="amor" role="img">

@@ -25,6 +25,8 @@ interface Props {
   onScale: (id: string, base: number, factor: number) => void;
   /** giro absoluto en grados (gesto de dos dedos) */
   onRotateTo: (id: string, deg: number) => void;
+  /** cuadro de ejemplo: solo se muestra, no se edita */
+  readOnly?: boolean;
 }
 
 type Drag =
@@ -32,7 +34,7 @@ type Drag =
   | { mode: "scale"; id: string; base: number; startDist: number; cx: number; cy: number; pointerId: number }
   | { mode: "pinch"; id: string; base: number; baseRot: number; startDist: number; startAngle: number; pointerId: number };
 
-export default function BoardCanvas({ board, format, photos, images, renderKey, selectedId, onSelect, onGrab, onMove, onScale, onRotateTo }: Props) {
+export default function BoardCanvas({ board, format, photos, images, renderKey, selectedId, onSelect, onGrab, onMove, onScale, onRotateTo, readOnly = false }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boxesRef = useRef<HitBox[]>([]);
   const dragRef = useRef<Drag | null>(null);
@@ -123,6 +125,7 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (readOnly) return;
     const p = toCanvas(e);
     if (e.pointerType === "touch") pointersRef.current.set(e.pointerId, p);
     // segundo dedo con una pieza en movimiento: pellizcar para el tamaño y girar
@@ -244,7 +247,7 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
       tabIndex={0}
       role="img"
       aria-label={`Vista previa del cuadro (${format === "vertical" ? "vertical para celular" : "horizontal"}). Arrastra fotos y textos para moverlos y la manija de la esquina para cambiar su tamaño. Con el teclado: flechas para mover, + y − para el tamaño.`}
-      className="block h-auto w-full max-w-full sm:max-h-[80dvh] sm:w-auto lg:max-h-[calc(100dvh-230px)] cursor-grab touch-pan-y touch-pinch-zoom rounded-sm shadow-[0_18px_50px_-20px_rgba(42,33,24,0.55)] select-none active:cursor-grabbing"
+      className={`block h-auto w-full max-w-full touch-pan-y touch-pinch-zoom select-none sm:max-h-[80dvh] sm:w-auto sm:rounded-md sm:shadow-[0_24px_60px_-28px_rgba(42,33,24,0.6)] lg:max-h-[calc(100dvh-190px)] ${readOnly ? "cursor-default" : "cursor-grab active:cursor-grabbing"}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}

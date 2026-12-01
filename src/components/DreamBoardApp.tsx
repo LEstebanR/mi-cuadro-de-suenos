@@ -97,12 +97,20 @@ export default function DreamBoardApp() {
   const [message, setMessage] = useState<string | null>(null);
   const [newGoal, setNewGoal] = useState("");
 
+  const [goalsOpen, setGoalsOpen] = useState(true);
+  /** hoja de opciones en celular: abierta solo para la pieza que la pidió */
+  const [sheetFor, setSheetFor] = useState<string | null>(null);
+
   const format = board.format;
-  /** En escritorio, el formato horizontal pone propósitos y edición en una sola columna a la derecha. */
-  const wide = format === "horizontal";
   const goals = goalsOf(board);
   const hasGoals = goals.length > 0;
   const selected = board.elements.find((e) => e.id === selectedId) ?? null;
+  const sheetOpen = selected !== null && sheetFor === selected.id;
+
+  // pantalla inicial: un cuadro de ejemplo de fondo para que se entienda qué se va a crear
+  const [demo] = useState(() => createGoals(emptyBoard(), ["Viajar a Japón", "Correr una maratón", "Adoptar un perro", "Leer 12 libros"], BUILTIN_PHOTOS));
+  const showDemo = !hasGoals && board.elements.length <= 1;
+  const shownBoard: Board = showDemo ? { ...demo, format, background: board.background } : board;
   const cutoutEl = (() => {
     const e = board.elements.find((x) => x.id === cutoutId);
     return e && e.kind !== "text" ? e : null;
@@ -150,7 +158,7 @@ export default function DreamBoardApp() {
     },
     [photoMap, images],
   );
-  const neededIds = board.elements.flatMap((e) => (e.kind !== "text" && e.photoId ? [e.photoId] : []));
+  const neededIds = shownBoard.elements.flatMap((e) => (e.kind !== "text" && e.photoId ? [e.photoId] : []));
   useEffect(() => {
     neededIds.forEach((id) => void loadImage(id));
   }, [neededIds.join("|"), loadImage]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -416,321 +424,420 @@ export default function DreamBoardApp() {
   };
 
   /* ---------- interfaz ---------- */
-  const btn = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors";
-  const btnSoft = `${btn} border border-linea bg-papel hover:border-tinta-suave`;
+  const btn = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors";
+  const btnGhost = `${btn} bg-white/70 text-tinta shadow-[0_1px_2px_rgba(42,33,24,0.08)] hover:bg-white`;
+  const btnPrimary = `${btn} bg-tomate px-5 text-papel shadow-[0_6px_16px_-8px_rgba(184,54,31,0.7)] hover:bg-tomate-oscuro disabled:opacity-60`;
   const iconTool =
-    "grid size-9 place-items-center rounded-full text-tinta-suave transition-colors hover:bg-papel hover:text-tinta disabled:opacity-30 disabled:hover:bg-transparent";
+    "grid size-10 place-items-center rounded-full text-tinta-suave transition-colors hover:bg-white/70 hover:text-tinta disabled:opacity-30 disabled:hover:bg-transparent";
+  const currentBg = BACKGROUNDS.find((x) => x.id === (board.background ?? "carton")) ?? BACKGROUNDS[0];
+
+  const formatSwitch = (
+    <div role="radiogroup" aria-label="Formato" className="flex rounded-full bg-tinta/[0.06] p-1">
+      {(
+        [
+          ["vertical", "Celular", <PhoneIcon key="p" />],
+          ["horizontal", "Horizontal", <LandscapeIcon key="l" />],
+        ] as const
+      ).map(([f, label, icon]) => (
+        <button
+          key={f}
+          type="button"
+          role="radio"
+          aria-checked={format === f}
+          aria-label={label}
+          title={label}
+          onClick={() => setFormat(f)}
+          className={`flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors ${format === f ? "bg-white text-tinta shadow-sm" : "text-tinta-suave hover:text-tinta"}`}
+        >
+          {icon}
+          <span className="hidden sm:inline">{label}</span>
+        </button>
+      ))}
+    </div>
+  );
+
+  const backgroundOptions = (
+    <div role="radiogroup" aria-label="Papel de fondo" className="grid grid-cols-4 gap-2 p-1">
+      {BACKGROUNDS.map((bg) => {
+        const on = currentBg.id === bg.id;
+        return (
+          <button
+            key={bg.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            data-close
+            onClick={() => setBoard((b) => ({ ...b, background: bg.id }))}
+            className="flex flex-col items-center gap-1 rounded-xl p-1.5 text-[11px] text-tinta-suave hover:bg-white"
+          >
+            <span style={{ background: bg.swatch }} className={`size-9 rounded-full shadow-inner ring-1 ring-black/10 ${on ? "outline-2 outline-offset-2 outline-tomate" : ""}`} />
+            {bg.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const addMenu = (
+    <Menu
+      label="Agregar"
+      className={`${btnGhost} px-3 sm:px-4`}
+      trigger={
+        <>
+          <PlusIcon />
+          <span className="hidden sm:inline">Agregar</span>
+        </>
+      }
+    >
+      <MenuItem icon={<TypeIcon />} onClick={addText}>
+        Texto
+      </MenuItem>
+      <MenuItem icon={<ImageIcon />} onClick={() => setPicker({ mode: "add" })}>
+        Foto
+      </MenuItem>
+    </Menu>
+  );
+
+  const primaryAction = canShareFiles ? (
+    <button type="button" onClick={share} disabled={downloading} className={btnPrimary}>
+      <ShareIcon />
+      {downloading ? "Preparando…" : "Compartir"}
+    </button>
+  ) : (
+    <button type="button" onClick={download} disabled={downloading} className={btnPrimary}>
+      <DownloadIcon />
+      {downloading ? "Preparando…" : "Descargar"}
+    </button>
+  );
 
   return (
     <div className={`mx-auto flex min-h-dvh max-w-[1400px] flex-col px-2 sm:px-6 lg:h-dvh lg:min-h-0 lg:overflow-hidden lg:pb-3 ${selected ? "pb-28" : "pb-8"}`}>
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-1 py-4 lg:py-3">
-        <h1 className="font-display text-2xl font-black tracking-tight sm:text-3xl">
-          Mi cuadro de sueños <span className="text-tomate">2027</span>
-        </h1>
+      <header className="flex items-center gap-2.5 py-3">
+        <span aria-hidden className="logo-recorte grid h-8 min-w-8 -rotate-6 place-items-center bg-tinta px-1.5 font-display text-sm font-black text-papel">
+          27
+        </span>
+        <h1 className="font-display text-lg font-bold tracking-tight sm:text-xl">Mi cuadro de sueños</h1>
       </header>
 
-      <main
-        className={`grid flex-1 gap-5 lg:min-h-0 lg:items-start ${
-          wide ? "lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-[auto_auto_minmax(0,1fr)] lg:gap-x-5 lg:gap-y-3" : "lg:grid-cols-[minmax(270px,340px)_1fr]"
-        }`}
-      >
-        {/* ---- propósitos ---- */}
-        <section aria-labelledby="goals-title" className={`rounded-2xl border border-linea bg-papel p-4 sm:p-5 lg:order-none lg:overflow-y-auto ${hasGoals ? "order-2" : ""} ${
-            wide ? "lg:col-start-2 lg:row-start-2 lg:max-h-[42dvh]" : "lg:max-h-full"
-          }`}>
-          <h2 id="goals-title" className="font-display text-xl font-bold">
-            {hasGoals ? "Tus propósitos" : "¿Qué quieres lograr en 2027?"}
-          </h2>
-
-          {!hasGoals ? (
-            <div className="mt-3 flex flex-col gap-3">
-              <label htmlFor="draft" className="text-sm text-tinta-suave">
-                Escribe de 1 a 9 propósitos, uno por línea o separados por comas.
-              </label>
-              <textarea
-                id="draft"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                rows={9}
-                placeholder={EXAMPLES}
-                className="w-full resize-y rounded-xl border border-linea bg-white p-3 leading-relaxed placeholder:text-tinta-suave/60"
-              />
-              <div className="flex flex-wrap gap-1.5" aria-label="Ideas para empezar">
-                {EXAMPLE_GOALS.filter((x) => !draftLines.includes(x)).slice(0, 6).map((x) => (
-                  <button
-                    key={x}
-                    type="button"
-                    onClick={() => setDraft((d) => (d.trim() ? `${d.replace(/\s+$/, "")}\n${x}` : x))}
-                    className="rounded-full border border-linea bg-white px-3 py-1.5 text-xs text-tinta-suave transition-colors hover:border-tinta-suave hover:text-tinta"
-                  >
-                    + {x}
-                  </button>
-                ))}
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className={draftLines.length > MAX_GOALS ? "font-semibold text-tomate" : "text-tinta-suave"} aria-live="polite">
-                  {draftLines.length > MAX_GOALS ? `Son ${draftLines.length}: deja máximo ${MAX_GOALS}` : `${draftLines.length} de ${MAX_GOALS}`}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={create}
-                disabled={draftLines.length === 0 || draftLines.length > MAX_GOALS}
-                className={`${btn} min-h-12 bg-tomate text-base text-papel hover:bg-tomate-oscuro disabled:cursor-not-allowed disabled:opacity-45`}
-              >
-                Crear mi cuadro
-              </button>
-            </div>
-          ) : (
-            <div className="mt-3 flex flex-col gap-3">
-              <ol className="flex flex-col gap-1.5">
-                {goals.map((g, i) => {
-                  const thumb = g.photoId ? photoMap.get(g.photoId) : undefined;
-                  const mini = "grid size-8 shrink-0 place-items-center rounded-full text-sm text-tinta-suave hover:bg-crema hover:text-tinta disabled:opacity-30 disabled:hover:bg-transparent";
-                  return (
-                    <li
-                      key={g.id}
-                      className={`flex items-center gap-1.5 rounded-xl border py-1 pr-1 pl-1 ${selectedId === g.id ? "border-tomate bg-white" : "border-linea bg-white/60"}`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedId(g.id);
-                          changePhoto(g.id);
-                        }}
-                        aria-label={`Cambiar foto del propósito ${i + 1}`}
-                        title="Cambiar foto"
-                        className="group relative size-10 shrink-0 overflow-hidden rounded-lg bg-kraft"
-                      >
-                        {thumb && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={thumb.src} alt="" className="h-full w-full object-cover" />
-                        )}
-                        <span className="absolute inset-0 grid place-items-center bg-tinta/55 text-papel opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                          <RefreshIcon />
-                        </span>
-                      </button>
-                      <input
-                        value={g.text}
-                        aria-label={`Propósito ${i + 1}`}
-                        maxLength={120}
-                        onFocus={() => setSelectedId(g.id)}
-                        onChange={(e) => patch(g.id, (el) => ({ ...el, text: e.target.value }) as BoardElement)}
-                        onBlur={() => repickIfAuto(g.id)}
-                        onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
-                        className="min-h-10 min-w-0 flex-1 truncate rounded-lg border border-transparent bg-transparent px-1.5 text-sm hover:border-linea focus:border-linea focus:bg-white"
-                      />
-                      <button type="button" aria-label={`Subir propósito ${i + 1}`} title="Subir" className={mini} disabled={i === 0} onClick={() => setBoard((b) => moveGoal(b, g.id, -1))}>
-                        ↑
-                      </button>
-                      <button type="button" aria-label={`Bajar propósito ${i + 1}`} title="Bajar" className={mini} disabled={i === goals.length - 1} onClick={() => setBoard((b) => moveGoal(b, g.id, 1))}>
-                        ↓
-                      </button>
-                      <button type="button" aria-label={`Quitar propósito ${i + 1}`} title="Quitar" className={mini} onClick={() => remove(g.id)}>
-                        ✕
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-              <p className="text-xs text-tinta-suave">Toca la miniatura para cambiar la foto.</p>
-
-              {goals.length < MAX_GOALS && (
-                <form
-                  className="flex gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    addGoal();
-                  }}
-                >
-                  <input
-                    value={newGoal}
-                    onChange={(e) => setNewGoal(e.target.value)}
-                    placeholder="Otro propósito (o varios, con comas)…"
-                    aria-label="Nuevo propósito"
-                    maxLength={120}
-                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-linea bg-white px-3"
-                  />
-                  <button type="submit" className={`${btn} bg-tinta text-papel hover:bg-tinta/85`} disabled={!newGoal.trim()}>
-                    Agregar
-                  </button>
-                </form>
-              )}
-
-              <div className="border-t border-linea pt-3">
-                {confirmReset ? (
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <span>¿Borrar el cuadro y empezar de nuevo?</span>
-                    <button type="button" className={`${btn} bg-tomate text-papel`} onClick={reset}>
-                      Sí, empezar de nuevo
-                    </button>
-                    <button type="button" className={btnSoft} onClick={() => setConfirmReset(false)}>
-                      Cancelar
-                    </button>
-                  </div>
-                ) : (
-                  <button type="button" className="text-sm font-semibold text-tinta-suave underline underline-offset-4 hover:text-tinta" onClick={() => setConfirmReset(true)}>
-                    Empezar de nuevo
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-        </section>
-
-        {/* ---- lienzo ---- */}
-        <section aria-label="Tu cuadro" className={`flex min-w-0 flex-col gap-3 lg:order-none ${hasGoals ? "order-1" : ""} ${wide ? "lg:contents" : ""}`}>
-          <div className={`order-1 flex w-full flex-wrap items-center gap-2 lg:order-none ${wide ? "lg:col-span-2 lg:row-start-1" : ""}`}>
-            <div role="radiogroup" aria-label="Formato" className="flex rounded-full border border-linea bg-papel p-1">
-              {(
-                [
-                  ["vertical", "Celular"],
-                  ["horizontal", "Horizontal"],
-                ] as const
-              ).map(([f, label]) => (
-                <button
-                  key={f}
-                  type="button"
-                  role="radio"
-                  aria-checked={format === f}
-                  onClick={() => setFormat(f)}
-                  className={`min-h-10 rounded-full px-4 text-sm font-semibold ${format === f ? "bg-tinta text-papel" : "text-tinta-suave hover:text-tinta"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div role="radiogroup" aria-label="Papel de fondo" className="flex items-center gap-1 rounded-full border border-linea bg-papel py-1 pr-1.5 pl-3">
-              <span className="mr-1 text-xs font-bold tracking-wide text-tinta-suave uppercase" aria-hidden>
-                Fondo
-              </span>
-              {BACKGROUNDS.map((bg) => {
-                const on = (board.background ?? "carton") === bg.id;
-                return (
-                  <button
-                    key={bg.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    aria-label={bg.label}
-                    title={bg.label}
-                    onClick={() => setBoard((b) => ({ ...b, background: bg.id }))}
-                    style={{ background: bg.swatch }}
-                    className={`size-8 rounded-full border ${on ? "border-tinta ring-2 ring-tomate ring-offset-1 ring-offset-papel" : "border-linea"}`}
-                  />
-                );
-              })}
-            </div>
-            <button type="button" className={btnSoft} onClick={addText}>
-              + Texto
+      {/* ---- barra de herramientas ---- */}
+      <div className="sticky top-0 z-30 -mx-2 mb-3 flex items-center gap-2 bg-crema/85 px-2 py-2 backdrop-blur-md sm:mx-0 sm:px-0 lg:static lg:bg-transparent lg:py-0 lg:backdrop-blur-none">
+        {formatSwitch}
+        {/* fondo: en escritorio un menú propio; en celular vive en «⋯» */}
+        <div className="hidden lg:block">
+        <Menu
+          label="Papel de fondo"
+          className={`${btnGhost} px-3`}
+          trigger={
+            <>
+              <span style={{ background: currentBg.swatch }} className="size-4 rounded-full ring-1 ring-black/15" />
+              Fondo
+              <ChevronIcon />
+            </>
+          }
+        >
+          {backgroundOptions}
+        </Menu>
+        </div>
+        {addMenu}
+        <div className="ml-auto flex items-center gap-1">
+          <div className="hidden items-center lg:flex" role="group" aria-label="Historial y vista previa">
+            <button type="button" className={iconTool} onClick={history.undo} disabled={!history.canUndo} aria-label="Deshacer" title="Deshacer (Ctrl/⌘ Z)">
+              <UndoIcon />
             </button>
-            <button type="button" className={btnSoft} onClick={() => setPicker({ mode: "add" })}>
-              + Foto
+            <button type="button" className={iconTool} onClick={history.redo} disabled={!history.canRedo} aria-label="Rehacer" title="Rehacer (Ctrl/⌘ ⇧ Z)">
+              <UndoIcon flip />
             </button>
-            <div className="flex items-center gap-1" role="group" aria-label="Historial y vista previa">
-              <button type="button" className={iconTool} onClick={history.undo} disabled={!history.canUndo} aria-label="Deshacer" title="Deshacer (Ctrl/⌘ Z)">
+            <button type="button" className={iconTool} onClick={() => setPreviewOpen(true)} aria-label="Ver como fondo de pantalla" title="Ver como fondo">
+              <EyeIcon />
+            </button>
+          </div>
+          <div className="lg:hidden">
+          <Menu label="Más opciones" align="end" className={iconTool} trigger={<DotsIcon />}>
+            <div className="flex gap-1 px-1 pb-1">
+              <button type="button" data-close className={`${iconTool} flex-1 rounded-xl`} onClick={history.undo} disabled={!history.canUndo} aria-label="Deshacer">
                 <UndoIcon />
               </button>
-              <button type="button" className={iconTool} onClick={history.redo} disabled={!history.canRedo} aria-label="Rehacer" title="Rehacer (Ctrl/⌘ ⇧ Z)">
+              <button type="button" data-close className={`${iconTool} flex-1 rounded-xl`} onClick={history.redo} disabled={!history.canRedo} aria-label="Rehacer">
                 <UndoIcon flip />
               </button>
-              <button type="button" className={iconTool} onClick={() => setPreviewOpen(true)} aria-label="Ver como fondo de pantalla" title="Ver como fondo">
-                <EyeIcon />
-              </button>
             </div>
-            {canShareFiles ? (
-              <div className="ml-auto flex items-center gap-1">
-                <button type="button" className={iconTool} onClick={download} disabled={downloading} aria-label="Descargar PNG" title="Descargar PNG">
-                  <DownloadIcon />
+            <MenuItem icon={<EyeIcon />} onClick={() => setPreviewOpen(true)}>
+              Ver como fondo
+            </MenuItem>
+            {canShareFiles && (
+              <MenuItem icon={<DownloadIcon />} onClick={download}>
+                Descargar PNG
+              </MenuItem>
+            )}
+            <p className="px-3 pt-2 pb-1 text-xs font-semibold text-tinta-suave">Papel de fondo</p>
+            {backgroundOptions}
+          </Menu>
+          </div>
+          {primaryAction}
+        </div>
+      </div>
+
+      <main className="flex flex-1 flex-col gap-4 lg:min-h-0 lg:flex-row lg:items-start lg:gap-5">
+        {/* ---- propósitos (plegable en escritorio) ---- */}
+        {goalsOpen || !hasGoals ? (
+          <section
+            aria-labelledby="goals-title"
+            className={`order-2 rounded-3xl bg-papel/80 p-4 shadow-[0_1px_3px_rgba(42,33,24,0.08)] sm:p-5 lg:order-none lg:max-h-full lg:w-[300px] lg:shrink-0 lg:overflow-y-auto ${hasGoals ? "" : "order-1"}`}
+          >
+            <div className="flex items-center gap-2">
+              <h2 id="goals-title" className="font-display text-lg font-bold">
+                {hasGoals ? "Tus propósitos" : "¿Qué quieres lograr en 2027?"}
+              </h2>
+              {hasGoals && (
+                <button type="button" onClick={() => setGoalsOpen(false)} className={`${iconTool} ml-auto hidden size-8 lg:grid`} aria-label="Ocultar propósitos" title="Ocultar">
+                  <ChevronIcon className="rotate-90" />
                 </button>
+              )}
+            </div>
+
+            {!hasGoals ? (
+              <div className="mt-3 flex flex-col gap-3">
+                <label htmlFor="draft" className="text-sm text-tinta-suave">
+                  Escribe de 1 a 9 propósitos, uno por línea o separados por comas.
+                </label>
+                <textarea
+                  id="draft"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  rows={7}
+                  placeholder={EXAMPLES}
+                  className="w-full resize-y rounded-2xl bg-white p-3.5 leading-relaxed shadow-inner ring-1 ring-black/5 placeholder:text-tinta-suave/50 focus:ring-tinta/20"
+                />
+                <div className="flex flex-wrap gap-1.5" aria-label="Ideas para empezar">
+                  {EXAMPLE_GOALS.filter((x) => !draftLines.includes(x)).slice(0, 6).map((x) => (
+                    <button
+                      key={x}
+                      type="button"
+                      onClick={() => setDraft((d) => (d.trim() ? `${d.replace(/\s+$/, "")}\n${x}` : x))}
+                      className="rounded-full bg-tinta/[0.05] px-3 py-1.5 text-xs text-tinta-suave transition-colors hover:bg-tinta/10 hover:text-tinta"
+                    >
+                      + {x}
+                    </button>
+                  ))}
+                </div>
+                <span className={`text-sm ${draftLines.length > MAX_GOALS ? "font-semibold text-tomate" : "text-tinta-suave"}`} aria-live="polite">
+                  {draftLines.length > MAX_GOALS ? `Son ${draftLines.length}: deja máximo ${MAX_GOALS}` : `${draftLines.length} de ${MAX_GOALS}`}
+                </span>
                 <button
                   type="button"
-                  onClick={share}
-                  disabled={downloading}
-                  className={`${btn} min-h-12 bg-tomate px-5 text-papel hover:bg-tomate-oscuro disabled:opacity-60`}
+                  onClick={create}
+                  disabled={draftLines.length === 0 || draftLines.length > MAX_GOALS}
+                  className={`${btnPrimary} min-h-12 text-base disabled:cursor-not-allowed disabled:opacity-40`}
                 >
-                  <ShareIcon />
-                  {downloading ? "Preparando…" : "Compartir"}
+                  Crear mi cuadro
                 </button>
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={download}
-                disabled={downloading}
-                className={`${btn} ml-auto min-h-12 bg-tomate px-5 text-papel hover:bg-tomate-oscuro disabled:opacity-60`}
-              >
-                {downloading ? "Preparando…" : "Descargar PNG"}
-              </button>
-            )}
-          </div>
+              <div className="mt-2 flex flex-col gap-2">
+                <ol className="flex flex-col">
+                  {goals.map((g, i) => {
+                    const thumb = g.photoId ? photoMap.get(g.photoId) : undefined;
+                    const mini =
+                      "grid size-8 shrink-0 place-items-center rounded-full text-tinta-suave transition hover:bg-crema hover:text-tinta disabled:opacity-25 disabled:hover:bg-transparent";
+                    return (
+                      <li
+                        key={g.id}
+                        className={`group/row relative flex items-center gap-2 rounded-2xl py-1 pr-1 pl-1 transition-colors ${selectedId === g.id ? "bg-white shadow-sm" : "hover:bg-white/60"}`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedId(g.id);
+                            changePhoto(g.id);
+                          }}
+                          aria-label={`Cambiar foto del propósito ${i + 1}`}
+                          title="Cambiar foto"
+                          className="group relative size-10 shrink-0 overflow-hidden rounded-xl bg-kraft"
+                        >
+                          {thumb && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={thumb.src} alt="" className="h-full w-full object-cover" />
+                          )}
+                          <span className="absolute inset-0 grid place-items-center bg-tinta/55 text-papel opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                            <RefreshIcon />
+                          </span>
+                        </button>
+                        <input
+                          value={g.text}
+                          aria-label={`Propósito ${i + 1}`}
+                          maxLength={120}
+                          onFocus={() => setSelectedId(g.id)}
+                          onChange={(e) => patch(g.id, (el) => ({ ...el, text: e.target.value }) as BoardElement)}
+                          onBlur={() => repickIfAuto(g.id)}
+                          onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
+                          className="min-h-10 min-w-0 flex-1 truncate rounded-lg bg-transparent px-1 text-sm focus:bg-white focus:outline-none"
+                        />
+                        {/* en escritorio las acciones aparecen al pasar el mouse, sin quitarle ancho al texto */}
+                        <div className="flex items-center lg:pointer-events-none lg:absolute lg:inset-y-1 lg:right-1 lg:rounded-xl lg:bg-white lg:pl-1 lg:opacity-0 lg:shadow-[-12px_0_12px_-4px_white] lg:transition-opacity lg:group-focus-within/row:pointer-events-auto lg:group-focus-within/row:opacity-100 lg:group-hover/row:pointer-events-auto lg:group-hover/row:opacity-100">
+                        <button type="button" aria-label={`Subir propósito ${i + 1}`} title="Subir" className={mini} disabled={i === 0} onClick={() => setBoard((b) => moveGoal(b, g.id, -1))}>
+                          <ArrowIcon />
+                        </button>
+                        <button type="button" aria-label={`Bajar propósito ${i + 1}`} title="Bajar" className={mini} disabled={i === goals.length - 1} onClick={() => setBoard((b) => moveGoal(b, g.id, 1))}>
+                          <ArrowIcon down />
+                        </button>
+                        <button type="button" aria-label={`Quitar propósito ${i + 1}`} title="Quitar" className={mini} onClick={() => remove(g.id)}>
+                          <XIcon />
+                        </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
 
-          <div className={wide ? "contents" : "contents lg:flex lg:flex-row lg:items-start lg:justify-center lg:gap-4"}>
-            <div className={`order-2 relative flex w-full min-w-0 flex-1 justify-center lg:order-none ${wide ? "lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:items-start" : ""}`}>
-            {selected && !tipsSeen && (
-              <FirstTips
-                onDone={() => {
-                  setTipsSeen(true);
-                  try {
-                    localStorage.setItem(TIPS_KEY, "1");
-                  } catch {
-                    /* sin almacenamiento: se volverán a mostrar */
-                  }
-                }}
-              />
+                {goals.length < MAX_GOALS && (
+                  <form
+                    className="flex items-center gap-1 rounded-2xl bg-white/70 p-1 pl-3 shadow-inner ring-1 ring-black/5"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addGoal();
+                    }}
+                  >
+                    <input
+                      value={newGoal}
+                      onChange={(e) => setNewGoal(e.target.value)}
+                      placeholder="Otro propósito…"
+                      aria-label="Nuevo propósito (o varios, separados por comas)"
+                      maxLength={120}
+                      className="min-h-9 min-w-0 flex-1 bg-transparent text-sm focus:outline-none"
+                    />
+                    <button type="submit" className="grid size-9 place-items-center rounded-xl bg-tinta text-papel disabled:opacity-30" disabled={!newGoal.trim()} aria-label="Agregar propósito">
+                      <PlusIcon />
+                    </button>
+                  </form>
+                )}
+
+                <div className="pt-1">
+                  {confirmReset ? (
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <span>¿Empezar de nuevo?</span>
+                      <button type="button" className="font-semibold text-tomate" onClick={reset}>
+                        Sí, borrar
+                      </button>
+                      <button type="button" className="text-tinta-suave" onClick={() => setConfirmReset(false)}>
+                        Cancelar
+                      </button>
+                    </div>
+                  ) : (
+                    <button type="button" className="text-xs text-tinta-suave/80 underline-offset-4 hover:text-tinta hover:underline" onClick={() => setConfirmReset(true)}>
+                      Empezar de nuevo
+                    </button>
+                  )}
+                </div>
+              </div>
             )}
+          </section>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setGoalsOpen(true)}
+            className="order-2 hidden shrink-0 flex-col items-center gap-2 rounded-3xl bg-papel/80 px-2.5 py-4 text-tinta-suave shadow-[0_1px_3px_rgba(42,33,24,0.08)] hover:text-tinta lg:order-none lg:flex"
+            aria-label={`Mostrar propósitos (${goals.length})`}
+            title="Mostrar propósitos"
+          >
+            <ListIcon />
+            <span className="text-xs font-semibold">{goals.length}</span>
+          </button>
+        )}
+
+        {/* ---- lienzo ---- */}
+        <section aria-label="Tu cuadro" className={`relative flex min-w-0 flex-1 justify-center lg:order-none lg:h-full lg:items-start ${hasGoals ? "order-1" : "order-2"}`}>
+          {selected && !tipsSeen && (
+            <FirstTips
+              onDone={() => {
+                setTipsSeen(true);
+                try {
+                  localStorage.setItem(TIPS_KEY, "1");
+                } catch {
+                  /* sin almacenamiento: se volverán a mostrar */
+                }
+              }}
+            />
+          )}
+          {showDemo && (
+            <span className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-tinta/80 px-3 py-1 text-xs font-semibold text-papel backdrop-blur">
+              Ejemplo · escribe tus propósitos para crear el tuyo
+            </span>
+          )}
+          <div className={`-mx-2 w-[calc(100%+1rem)] sm:mx-0 sm:w-auto ${showDemo ? "opacity-90" : ""}`}>
             <BoardCanvas
-              board={board}
+              board={shownBoard}
               format={format}
               photos={photoMap}
               images={images}
               renderKey={renderKey}
-              selectedId={selectedId}
+              selectedId={showDemo ? null : selectedId}
+              readOnly={showDemo}
               onSelect={setSelectedId}
               onGrab={grab}
               onMove={move}
               onScale={scaleFrom}
               onRotateTo={rotateTo}
             />
-            </div>
-
-            <ElementPanel
-              el={selected}
-              wide={wide}
-              onDone={() => setSelectedId(null)}
-              onChangePhoto={changePhoto}
-              onChoosePhoto={(id) => setPicker({ mode: "replace", id })}
-              onResize={resize}
-              onRotate={rotate}
-              onRemove={remove}
-              onFont={(id, font) => patch(id, (e) => ({ ...e, font }) as BoardElement)}
-              onColor={(id, color) => patch(id, (e) => ({ ...e, color }) as BoardElement)}
-              onText={(id, text) => patch(id, (e) => ({ ...e, text }) as BoardElement)}
-              onToggleLabel={(id) => patch(id, (e) => (e.kind === "goal" ? { ...e, showLabel: e.showLabel === false } : e))}
-              onCutout={setCutoutId}
-              onTogglePlain={(id) => patch(id, (e) => (e.kind === "photo" ? e : { ...e, plain: !e.plain }))}
-            />
           </div>
-
-          {message && (
-            <p role="status" className={`order-4 self-center rounded-full bg-tinta px-4 py-2 text-sm text-papel lg:order-none ${wide ? "lg:fixed lg:bottom-20 lg:left-1/2 lg:-translate-x-1/2" : ""}`}>
-              {message}
-            </p>
-          )}
         </section>
       </main>
 
+      {message && (
+        <p role="status" className="toast-in fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-tinta px-4 py-2 text-sm text-papel shadow-lg lg:bottom-8">
+          {message}
+        </p>
+      )}
+
       <Footer onCredits={() => setCreditsOpen(true)} />
-      {selected ? (
+
+      {/* panel de edición: flotante en escritorio, hoja inferior en celular */}
+      {selected && (
+        <ElementPanel
+          key={`d-${selected.id}`}
+          variant="desktop"
+          el={selected}
+          onDone={() => setSelectedId(null)}
+          onChangePhoto={changePhoto}
+          onChoosePhoto={(id) => setPicker({ mode: "replace", id })}
+          onResize={resize}
+          onRotate={rotate}
+          onRemove={remove}
+          onFont={(id, font) => patch(id, (e) => ({ ...e, font }) as BoardElement)}
+          onColor={(id, color) => patch(id, (e) => ({ ...e, color }) as BoardElement)}
+          onText={(id, text) => patch(id, (e) => ({ ...e, text }) as BoardElement)}
+          onToggleLabel={(id) => patch(id, (e) => (e.kind === "goal" ? { ...e, showLabel: e.showLabel === false } : e))}
+          onCutout={setCutoutId}
+          onTogglePlain={(id) => patch(id, (e) => (e.kind === "photo" ? e : { ...e, plain: !e.plain }))}
+        />
+      )}
+      {selected && sheetOpen && (
+        <ElementPanel
+          key={`s-${selected.id}`}
+          variant="sheet"
+          el={selected}
+          onDone={() => setSheetFor(null)}
+          onChangePhoto={changePhoto}
+          onChoosePhoto={(id) => setPicker({ mode: "replace", id })}
+          onResize={resize}
+          onRotate={rotate}
+          onRemove={(id) => {
+            setSheetFor(null);
+            remove(id);
+          }}
+          onFont={(id, font) => patch(id, (e) => ({ ...e, font }) as BoardElement)}
+          onColor={(id, color) => patch(id, (e) => ({ ...e, color }) as BoardElement)}
+          onText={(id, text) => patch(id, (e) => ({ ...e, text }) as BoardElement)}
+          onToggleLabel={(id) => patch(id, (e) => (e.kind === "goal" ? { ...e, showLabel: e.showLabel === false } : e))}
+          onCutout={setCutoutId}
+          onTogglePlain={(id) => patch(id, (e) => (e.kind === "photo" ? e : { ...e, plain: !e.plain }))}
+        />
+      )}
+      {selected && !sheetOpen ? (
         <MobileEditBar
           el={selected}
           onChangePhoto={() => changePhoto(selected.id)}
           onCutout={() => setCutoutId(selected.id)}
-          onMore={() => {
-            const panel = document.getElementById("panel-edicion");
-            panel?.scrollIntoView({ behavior: "smooth", block: "start" });
-            if (selected.kind === "text") setTimeout(() => panel?.querySelector("textarea")?.focus({ preventScroll: true }), 350);
-          }}
+          onMore={() => setSheetFor(selected.id)}
           onRemove={() => remove(selected.id)}
           onDone={() => setSelectedId(null)}
         />
@@ -775,8 +882,9 @@ export default function DreamBoardApp() {
 // Escritorio: columna fija junto al lienzo (no empuja nada). Celular: hoja flotante abajo.
 
 interface PanelProps {
-  el: BoardElement | null;
-  wide: boolean;
+  el: BoardElement;
+  /** desktop: tarjeta flotante a la derecha · sheet: hoja inferior en celular */
+  variant: "desktop" | "sheet";
   onDone: () => void;
   onChangePhoto: (id: string) => void;
   onChoosePhoto: (id: string) => void;
@@ -791,35 +899,20 @@ interface PanelProps {
   onTogglePlain: (id: string) => void;
 }
 
-function ElementPanel({ el, wide, onDone, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText, onToggleLabel, onCutout, onTogglePlain }: PanelProps) {
-  const shell = `order-3 w-full rounded-2xl border border-linea bg-papel p-4 lg:order-none lg:overflow-y-auto ${
-    wide ? "lg:col-start-2 lg:row-start-3 lg:max-h-full lg:self-stretch" : "lg:max-h-[calc(100dvh-190px)] lg:w-72 lg:shrink-0"
-  }`;
-  if (!el) {
-    return (
-      <aside className={shell} aria-label="Ayuda">
-        <h3 className="font-display text-lg font-bold">Edita tu cuadro</h3>
-        <ul className="mt-2 space-y-1.5 text-sm text-tinta-suave">
-          <li>Toca una foto o un texto para elegirlo.</li>
-          <li>Arrástralo para moverlo: lo último que muevas queda encima. En el celular, primero tócalo y luego arrástralo; deslizar sobre el resto del cuadro mueve la página.</li>
-          <li>Usa la manija roja de la esquina para ampliarlo o reducirlo.</li>
-          <li>Con «+ Texto» y «+ Foto» agregas más recortes.</li>
-        </ul>
-      </aside>
-    );
-  }
-  const chip = "inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-full border border-linea bg-white px-3 text-sm font-semibold hover:border-tinta-suave";
+function ElementPanel({ el, variant, onDone, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText, onToggleLabel, onCutout, onTogglePlain }: PanelProps) {
+  const shell =
+    variant === "desktop"
+      ? "panel-in fixed top-28 right-6 z-30 hidden max-h-[calc(100dvh-9rem)] w-72 overflow-y-auto rounded-3xl bg-papel/95 p-4 shadow-[0_24px_60px_-24px_rgba(42,33,24,0.45)] ring-1 ring-black/5 backdrop-blur lg:block"
+      : "sheet-in fixed inset-x-0 bottom-0 z-40 max-h-[72dvh] overflow-y-auto rounded-t-3xl bg-papel p-4 pb-6 shadow-[0_-20px_50px_-20px_rgba(42,33,24,0.5)] lg:hidden";
+  const chip = "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white px-3 text-sm font-semibold shadow-[0_1px_2px_rgba(42,33,24,0.08)] hover:bg-crema";
   const label = el.kind === "goal" ? "Propósito" : el.kind === "photo" ? "Foto" : "Texto";
   return (
-    <aside
-      id="panel-edicion"
-      aria-label={`Opciones: ${label}`}
-      className={shell}
-    >
+    <aside aria-label={`Opciones: ${label}`} className={shell}>
+      {variant === "sheet" && <span aria-hidden className="mx-auto mb-3 block h-1 w-10 rounded-full bg-tinta/15" />}
       <div className="flex items-center gap-2">
         <h3 className="font-display text-lg font-bold">{label}</h3>
-        <button type="button" onClick={onDone} className="ml-auto min-h-10 rounded-full bg-tinta px-4 text-sm font-semibold text-papel">
-          Listo
+        <button type="button" onClick={onDone} className="ml-auto grid size-9 place-items-center rounded-full text-tinta-suave hover:bg-white hover:text-tinta" aria-label="Cerrar" title="Cerrar">
+          <XIcon />
         </button>
       </div>
 
@@ -831,11 +924,11 @@ function ElementPanel({ el, wide, onDone, onChangePhoto, onChoosePhoto, onResize
             rows={2}
             aria-label="Texto"
             maxLength={140}
-            className="w-full resize-none rounded-lg border border-linea bg-white px-3 py-2"
+            className="w-full resize-none rounded-2xl bg-white px-3 py-2 shadow-inner ring-1 ring-black/5 focus:outline-none focus:ring-tinta/20"
           />
         )}
         {el.kind === "goal" && (
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-linea bg-white px-3 text-sm font-semibold">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-white px-3 text-sm font-semibold shadow-[0_1px_2px_rgba(42,33,24,0.08)]">
             <input
               type="checkbox"
               role="switch"
@@ -885,7 +978,7 @@ function ElementPanel({ el, wide, onDone, onChangePhoto, onChoosePhoto, onResize
 
         {(el.kind === "text" || (el.kind === "goal" && el.showLabel !== false)) && (
           <>
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-linea bg-white px-3 text-sm font-semibold">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-white px-3 text-sm font-semibold shadow-[0_1px_2px_rgba(42,33,24,0.08)]">
               <input type="checkbox" role="switch" checked={!el.plain} onChange={() => onTogglePlain(el.id)} className="size-5 accent-tomate" />
               Fondo de papel
             </label>
@@ -900,7 +993,7 @@ function ElementPanel({ el, wide, onDone, onChangePhoto, onChoosePhoto, onResize
                   title={f.label}
                   onClick={() => onFont(el.id, f.id)}
                   style={{ fontFamily: f.family, fontWeight: f.weight }}
-                  className={`min-h-11 rounded-xl border text-lg leading-none ${el.font === f.id ? "border-tinta bg-tinta text-papel" : "border-linea bg-white"}`}
+                  className={`min-h-11 rounded-2xl text-lg leading-none transition-colors ${el.font === f.id ? "bg-tinta text-papel" : "bg-white shadow-[0_1px_2px_rgba(42,33,24,0.08)] hover:bg-crema"}`}
                 >
                   Aa
                 </button>
@@ -917,14 +1010,15 @@ function ElementPanel({ el, wide, onDone, onChangePhoto, onChoosePhoto, onResize
                   title={c.label}
                   onClick={() => onColor(el.id, c.id)}
                   style={{ background: colorOf(c.id).bg }}
-                  className={`aspect-square min-h-10 rounded-full border-2 ${el.color === c.id ? "border-tomate ring-2 ring-tomate ring-offset-2 ring-offset-papel" : "border-linea"}`}
+                  className={`aspect-square min-h-10 rounded-full ring-1 ring-black/10 ${el.color === c.id ? "outline-2 outline-offset-2 outline-tomate" : ""}`}
                 />
               ))}
             </div>
           </>
         )}
 
-        <button type="button" className="min-h-11 rounded-full text-sm font-semibold text-tomate hover:bg-tomate/10" onClick={() => onRemove(el.id)}>
+        <button type="button" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full text-sm font-semibold text-tinta-suave hover:bg-white hover:text-tomate" onClick={() => onRemove(el.id)}>
+          <TrashIcon />
           Quitar del cuadro
         </button>
       </div>
@@ -1039,7 +1133,7 @@ function MobileEditBar({
         <TrashIcon />
         Quitar
       </button>
-      <button type="button" className={`${item} text-mostaza`} onClick={onDone}>
+      <button type="button" className={`${item} font-semibold text-papel`} onClick={onDone}>
         <CheckIcon />
         Listo
       </button>
@@ -1111,19 +1205,160 @@ function FirstTips({ onDone }: { onDone: () => void }) {
   return (
     <div
       role="status"
-      className="pointer-events-auto absolute top-3 left-1/2 z-20 w-[min(92%,22rem)] -translate-x-1/2 rounded-2xl bg-tinta/92 px-4 py-3 text-papel shadow-xl backdrop-blur"
+      className="toast-in pointer-events-auto absolute top-3 left-1/2 z-20 w-[min(92%,22rem)] -translate-x-1/2 rounded-2xl bg-tinta/92 px-4 py-3 text-papel shadow-xl backdrop-blur"
     >
       <ul className="space-y-1 text-sm">
         {tips.map((t) => (
           <li key={t} className="flex gap-2">
-            <span aria-hidden className="text-mostaza">•</span>
+            <span aria-hidden className="text-papel/50">•</span>
             {t}
           </li>
         ))}
       </ul>
-      <button type="button" onClick={onDone} className="mt-2 text-sm font-semibold text-mostaza underline-offset-4 hover:underline">
+      <button type="button" onClick={onDone} className="mt-2 text-sm font-semibold text-papel underline underline-offset-4">
         Entendido
       </button>
     </div>
+  );
+}
+
+/* ---------- menú desplegable ---------- */
+
+function Menu({
+  label,
+  trigger,
+  className,
+  align = "start",
+  children,
+}: {
+  label: string;
+  trigger: React.ReactNode;
+  className: string;
+  align?: "start" | "end";
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen((o) => !o)} className={className}>
+        {trigger}
+      </button>
+      {open && (
+        <div
+          role="menu"
+          onClick={(e) => (e.target as HTMLElement).closest("[data-close]") && setOpen(false)}
+          className={`menu-in absolute top-full z-40 mt-2 min-w-52 rounded-2xl bg-papel p-1.5 shadow-[0_20px_50px_-20px_rgba(42,33,24,0.45)] ring-1 ring-black/5 ${align === "end" ? "right-0" : "left-0"}`}
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MenuItem({ icon, onClick, children }: { icon: React.ReactNode; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" role="menuitem" data-close onClick={onClick} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-tinta hover:bg-white">
+      <span className="text-tinta-suave">{icon}</span>
+      {children}
+    </button>
+  );
+}
+
+function PlusIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+function XIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  );
+}
+
+function ArrowIcon({ down = false }: { down?: boolean }) {
+  return (
+    <svg {...iconProps} style={down ? { transform: "rotate(180deg)" } : undefined}>
+      <path d="M12 19V5M6 11l6-6 6 6" />
+    </svg>
+  );
+}
+
+function ChevronIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg {...iconProps} width={16} height={16} className={className}>
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+function DotsIcon() {
+  return (
+    <svg {...iconProps}>
+      <circle cx="5" cy="12" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+    </svg>
+  );
+}
+
+function TypeIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M4 7V5h16v2M9 19h6M12 5v14" />
+    </svg>
+  );
+}
+
+function ImageIcon() {
+  return (
+    <svg {...iconProps}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <circle cx="9" cy="9" r="2" />
+      <path d="m21 15-5-5L5 21" />
+    </svg>
+  );
+}
+
+function ListIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+    </svg>
+  );
+}
+
+function PhoneIcon() {
+  return (
+    <svg {...iconProps} width={16} height={16}>
+      <rect x="7" y="2" width="10" height="20" rx="2" />
+    </svg>
+  );
+}
+
+function LandscapeIcon() {
+  return (
+    <svg {...iconProps} width={16} height={16}>
+      <rect x="2" y="7" width="20" height="10" rx="2" />
+    </svg>
   );
 }

@@ -93,7 +93,7 @@ export default function WallpaperPreview({ open, board, format, photos, images, 
             >
               <span className="relative inline-flex h-6 w-11 shrink-0 items-center">
                 <input type="checkbox" role="switch" checked={!!board.lockSpace} onChange={onToggleLockSpace} className="peer sr-only" />
-                <span className="absolute inset-0 rounded-full bg-white/25 transition-colors peer-checked:bg-mostaza peer-focus-visible:ring-2 peer-focus-visible:ring-white" />
+                <span className="absolute inset-0 rounded-full bg-white/25 transition-colors peer-checked:bg-tomate peer-focus-visible:ring-2 peer-focus-visible:ring-white" />
                 <span className="absolute left-0.5 size-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
               </span>
               Dejar espacio para la hora

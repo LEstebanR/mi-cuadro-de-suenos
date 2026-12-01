@@ -122,7 +122,7 @@ export default function PhotoPicker({ open, title, photos, usedIds, onPick, onAd
                           <span className="absolute top-1.5 left-1.5 rounded-full bg-tinta/85 px-2 py-0.5 text-xs text-papel">En tu cuadro</span>
                         )}
                         {p.local && (
-                          <span className="absolute right-1.5 bottom-1.5 rounded-full bg-mostaza px-2 py-0.5 text-xs font-semibold text-tinta">Tuya</span>
+                          <span className="absolute right-1.5 bottom-1.5 rounded-full bg-tinta/85 px-2 py-0.5 text-xs font-semibold text-papel">Tuya</span>
                         )}
                       </button>
                       {p.local && (

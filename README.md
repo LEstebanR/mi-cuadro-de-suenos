@@ -29,3 +29,7 @@ bun test         # pruebas del selector de fotos
 «Recortar silueta» separa el sujeto principal del fondo con un toque, usando MediaPipe MagicTouch (`@mediapipe/tasks-vision`, Apache-2.0). Corre en el navegador: el modelo (`public/models/magic_touch.tflite`, 6 MB) y el runtime WASM (copiado a `public/mediapipe` por `bun run dev`/`build`) se sirven desde la propia app y solo se descargan la primera vez que alguien recorta.
 
 La app no tiene backend: es una página estática.
+
+## Analíticas
+
+Usa [Vercel Web Analytics](https://vercel.com/docs/analytics) (`@vercel/analytics`): visitas anónimas, sin cookies. Para ver los datos, actívalo en el proyecto de Vercel (pestaña *Analytics → Enable*); fuera de Vercel el componente no envía nada.
