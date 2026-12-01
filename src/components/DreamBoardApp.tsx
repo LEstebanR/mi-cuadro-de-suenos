@@ -72,7 +72,8 @@ export default function DreamBoardApp() {
   const [renderKey, setRenderKey] = useState(0);
   const [picker, setPicker] = useState<PickerTarget>(null);
   const [creditsOpen, setCreditsOpen] = useState(false);
-  const [celebrate, setCelebrate] = useState(false);
+  /** tarjeta de Feliz año: null = cerrada; si no, si fue al compartir o al guardar */
+  const [celebrate, setCelebrate] = useState<null | "saved" | "shared">(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   // compartir con el menú nativo en pantallas táctiles que acepten archivos; en escritorio se descarga
   const [canShareFiles] = useState(() => {
@@ -400,7 +401,7 @@ export default function DreamBoardApp() {
     try {
       const file = new File([await renderPng()], fileName, { type: "image/png" });
       await navigator.share({ files: [file], title: "Mi cuadro de sueños 2027" });
-      setCelebrate(true);
+      setCelebrate("shared");
     } catch (e) {
       // cerrar el menú de compartir no es un error
       if (!(e instanceof DOMException && e.name === "AbortError")) flash("No se pudo compartir. Prueba con «Descargar».");
@@ -409,9 +410,34 @@ export default function DreamBoardApp() {
     }
   };
 
+  /**
+   * Descargar. La tarjeta de celebración sale solo cuando el archivo ya quedó guardado:
+   * - Chrome/Edge de escritorio: diálogo «Guardar» del navegador; se celebra al terminar de escribir.
+   * - Otros: descarga normal; si el navegador abre su ventana de guardar (la página pierde el foco),
+   *   se espera a que se cierre; si la descarga es directa, se celebra un momento después.
+   */
   const download = async () => {
+    type SaveHandle = { createWritable: () => Promise<{ write: (b: Blob) => Promise<void>; close: () => Promise<void> }> };
+    const picker = (window as unknown as { showSaveFilePicker?: (o: object) => Promise<SaveHandle> }).showSaveFilePicker;
     setDownloading(true);
     try {
+      if (picker) {
+        let handle: SaveHandle;
+        try {
+          // se pide la ubicación primero (el navegador lo exige justo después del clic)
+          handle = await picker({ suggestedName: fileName, types: [{ description: "Imagen PNG", accept: { "image/png": [".png"] } }] });
+        } catch (e) {
+          if (e instanceof DOMException && e.name === "AbortError") return; // canceló: sin tarjeta
+          throw e;
+        }
+        const blob = await renderPng();
+        const file = await handle.createWritable();
+        await file.write(blob);
+        await file.close();
+        setCelebrate("saved");
+        return;
+      }
+
       const blob = await renderPng();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -420,8 +446,9 @@ export default function DreamBoardApp() {
       document.body.appendChild(a);
       a.click();
       a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-      setCelebrate(true);
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      await waitForSaveDialog();
+      setCelebrate("saved");
     } catch {
       flash("No se pudo crear el PNG. Inténtalo de nuevo.");
     } finally {
@@ -915,7 +942,7 @@ export default function DreamBoardApp() {
           onClose={() => setCutoutId(null)}
         />
       )}
-      <Celebration open={celebrate} onClose={() => setCelebrate(false)} />
+      <Celebration open={celebrate !== null} shared={celebrate === "shared"} onClose={() => setCelebrate(null)} />
       <Credits open={creditsOpen} photos={photos} onClose={() => setCreditsOpen(false)} />
     </div>
   );
@@ -1440,4 +1467,34 @@ function CropIcon() {
       <path d="M18 22V8a2 2 0 0 0-2-2H2" />
     </svg>
   );
+}
+
+/**
+ * Si el navegador abre su ventana de «Guardar», la página pierde el foco: se espera a que vuelva.
+ * Si no se abre nada (descarga directa), se resuelve tras una pausa corta.
+ */
+function waitForSaveDialog(): Promise<void> {
+  return new Promise((resolve) => {
+    let dialogOpened = false;
+    const onBlur = () => {
+      dialogOpened = true;
+    };
+    const onFocus = () => {
+      if (!dialogOpened) return;
+      cleanup();
+      setTimeout(resolve, 300);
+    };
+    const cleanup = () => {
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
+    };
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
+    setTimeout(() => {
+      if (!dialogOpened) {
+        cleanup();
+        resolve();
+      }
+    }, 1200);
+  });
 }

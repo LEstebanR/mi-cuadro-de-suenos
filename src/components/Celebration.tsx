@@ -26,7 +26,7 @@ const WORDS = [
   { text: "2027!", bg: "#b8361f", fg: "#fff8ef", font: '"Anton"', weight: 400, rot: -2, size: "clamp(3rem, 11vw, 5.6rem)" },
 ];
 
-export default function Celebration({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function Celebration({ open, shared = false, onClose }: { open: boolean; shared?: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -98,7 +98,7 @@ export default function Celebration({ open, onClose }: { open: boolean; onClose:
         </h2>
 
         <p className="relative mx-auto mt-6 max-w-sm rounded-xl bg-papel/90 px-4 py-3 text-tinta shadow-sm">
-          Tu cuadro ya está en tus descargas. Ponlo de fondo y míralo cada día: que este año se cumplan todos tus sueños.
+          {shared ? "Tu cuadro ya se compartió." : "Tu cuadro ya está guardado."} Ponlo de fondo y míralo cada día: que este año se cumplan todos tus sueños.
         </p>
 
         <button
