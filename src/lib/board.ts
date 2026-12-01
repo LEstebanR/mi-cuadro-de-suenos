@@ -81,9 +81,13 @@ export function fillPlaces(b: Board, format: Format): Board {
   };
 }
 
+/**
+ * Separa los sueños por línea, coma o punto y coma («viajar, leer; correr»).
+ * No corta las comas entre números («ahorrar 1,5 millones»).
+ */
 export function parseLines(text: string): string[] {
   return text
-    .split(/\r?\n/)
+    .split(/\r?\n|;|,(?!\d)|(?<!\d),/)
     .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim())
     .filter(Boolean);
 }

@@ -51,3 +51,12 @@ test("destinos frecuentes", () => {
   expect(cat("Comprar un carro").id).toBe("moto");
   expect(cat("Casarnos en 2027").id).toBe("anillos");
 });
+
+import { parseLines } from "../src/lib/board";
+
+test("varios sueños separados por coma, punto y coma o línea", () => {
+  expect(parseLines("Viajar a Japón, leer 12 libros; correr una maratón")).toEqual(["Viajar a Japón", "leer 12 libros", "correr una maratón"]);
+  expect(parseLines("1. Aprender inglés\n2) Adoptar un perro, comprar casa")).toEqual(["Aprender inglés", "Adoptar un perro", "comprar casa"]);
+  expect(parseLines("Ahorrar 1,5 millones, viajar")).toEqual(["Ahorrar 1,5 millones", "viajar"]);
+  expect(parseLines(" , ,; ")).toEqual([]);
+});

@@ -172,31 +172,35 @@ export default function DreamBoardApp() {
     });
 
   const addGoal = () => {
-    const text = newGoal.trim();
-    if (!text || goals.length >= MAX_GOALS) return;
+    const texts = parseLines(newGoal).slice(0, MAX_GOALS - goals.length);
+    if (texts.length === 0) return;
     setBoard((b) => {
-      const g = goalsOf(b);
-      const seed = randomSeed();
-      const photo = pickPhoto(text, BUILTIN_PHOTOS, usedPhotoIds(b));
-      const el: GoalElement = {
-        kind: "goal",
-        id: newId("meta"),
-        text,
-        photoId: photo?.id ?? null,
-        photoAuto: true,
-        font: "anton",
-        color: COLORS[g.length % COLORS.length].id,
-        z: maxZ(b) + 1,
-        seed,
-        place: {
-          vertical: autoPlace("vertical", g.length, g.length + 1, seed),
-          horizontal: autoPlace("horizontal", g.length, g.length + 1, seed),
-        },
-      };
-      const lastGoal = b.elements.lastIndexOf(g[g.length - 1]);
-      const els = [...b.elements];
-      els.splice(lastGoal + 1, 0, el);
-      return { ...b, elements: els };
+      let next = b;
+      for (const text of texts) {
+        const g = goalsOf(next);
+        const seed = randomSeed();
+        const photo = pickPhoto(text, BUILTIN_PHOTOS, usedPhotoIds(next));
+        const el: GoalElement = {
+          kind: "goal",
+          id: newId("meta"),
+          text,
+          photoId: photo?.id ?? null,
+          photoAuto: true,
+          font: "anton",
+          color: COLORS[g.length % COLORS.length].id,
+          z: maxZ(next) + 1,
+          seed,
+          place: {
+            vertical: autoPlace("vertical", g.length, g.length + 1, seed),
+            horizontal: autoPlace("horizontal", g.length, g.length + 1, seed),
+          },
+        };
+        const lastGoal = next.elements.lastIndexOf(g[g.length - 1]);
+        const els = [...next.elements];
+        els.splice(lastGoal + 1, 0, el);
+        next = { ...next, elements: els };
+      }
+      return next;
     });
     setNewGoal("");
   };
@@ -339,7 +343,7 @@ export default function DreamBoardApp() {
           {!hasGoals ? (
             <div className="mt-3 flex flex-col gap-3">
               <label htmlFor="draft" className="text-sm text-tinta-suave">
-                Escribe de 1 a 9 propósitos, uno por línea. También puedes pegarlos todos juntos.
+                Escribe de 1 a 9 propósitos, uno por línea o separados por comas.
               </label>
               <textarea
                 id="draft"
@@ -428,7 +432,7 @@ export default function DreamBoardApp() {
                   <input
                     value={newGoal}
                     onChange={(e) => setNewGoal(e.target.value)}
-                    placeholder="Otro propósito…"
+                    placeholder="Otro propósito (o varios, con comas)…"
                     aria-label="Nuevo propósito"
                     maxLength={120}
                     className="min-h-11 min-w-0 flex-1 rounded-xl border border-linea bg-white px-3"
