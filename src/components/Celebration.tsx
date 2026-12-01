@@ -111,7 +111,7 @@ export default function Celebration({ open, onClose }: { open: boolean; onClose:
         </button>
         <p className="relative mt-4 flex flex-col items-center gap-2 text-sm text-tinta">
           ¿Te gustó? Puedes invitarme un café ☺
-          <CoffeeLink />
+          <CoffeeLink onBeforeOpen={onClose} />
         </p>
       </div>
     </dialog>
