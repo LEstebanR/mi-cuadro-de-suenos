@@ -23,18 +23,24 @@ interface Props {
   onMove: (id: string, x: number, y: number) => void;
   /** escala respecto al tamaño que tenía al empezar a arrastrar la manija */
   onScale: (id: string, base: number, factor: number) => void;
+  /** giro absoluto en grados (gesto de dos dedos) */
+  onRotateTo: (id: string, deg: number) => void;
 }
 
 type Drag =
   | { mode: "move"; id: string; dx: number; dy: number; pointerId: number }
-  | { mode: "scale"; id: string; base: number; startDist: number; cx: number; cy: number; pointerId: number };
+  | { mode: "scale"; id: string; base: number; startDist: number; cx: number; cy: number; pointerId: number }
+  | { mode: "pinch"; id: string; base: number; baseRot: number; startDist: number; startAngle: number; pointerId: number };
 
-export default function BoardCanvas({ board, format, photos, images, renderKey, selectedId, onSelect, onGrab, onMove, onScale }: Props) {
+export default function BoardCanvas({ board, format, photos, images, renderKey, selectedId, onSelect, onGrab, onMove, onScale, onRotateTo }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boxesRef = useRef<HitBox[]>([]);
   const dragRef = useRef<Drag | null>(null);
   /** toque pendiente en celular: se elige la pieza al soltar si el dedo no se desplazó */
   const tapRef = useRef<{ id: string | null; x: number; y: number; pointerId: number } | null>(null);
+  /** dedos sobre el lienzo, para pellizcar y girar */
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const dragActiveRef = useRef(false);
   const selectedRef = useRef(selectedId);
   const [cssWidth, setCssWidth] = useState(0);
   const { w: W, h: H } = CANVAS_SIZES[format];
@@ -57,7 +63,7 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
       ctx,
       board,
       format,
-      { photos, images, selectedId, handleRadius: HANDLE_CSS_RADIUS * pxPerCss },
+      { photos, images, selectedId, handleRadius: HANDLE_CSS_RADIUS * pxPerCss, safeZones: selectedId !== null },
       (el) => resolvePlace(board, el, format),
     );
   }, [board, format, photos, images, renderKey, selectedId, pxPerCss]);
@@ -90,7 +96,12 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
     if (!el) return;
     const onTouchStart = (e: TouchEvent) => {
       const t = e.touches[0];
-      if (!t || e.touches.length > 1) return;
+      if (!t) return;
+      if (e.touches.length > 1) {
+        // segundo dedo mientras se arrastra la pieza elegida: el gesto es para la pieza, no para la página
+        if (dragActiveRef.current) e.preventDefault();
+        return;
+      }
       const r = el.getBoundingClientRect();
       const x = ((t.clientX - r.left) * el.width) / r.width;
       const y = ((t.clientY - r.top) * el.height) / r.height;
@@ -100,6 +111,11 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
     return () => el.removeEventListener("touchstart", onTouchStart);
   }, []);
 
+  const baseRot = (id: string) => {
+    const el = board.elements.find((x) => x.id === id);
+    return el ? resolvePlace(board, el, format).rot : 0;
+  };
+
   const baseSize = (id: string) => {
     const el = board.elements.find((x) => x.id === id);
     if (!el) return 1;
@@ -108,6 +124,23 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
 
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const p = toCanvas(e);
+    if (e.pointerType === "touch") pointersRef.current.set(e.pointerId, p);
+    // segundo dedo con una pieza en movimiento: pellizcar para el tamaño y girar
+    const d0 = dragRef.current;
+    if (e.pointerType === "touch" && d0 && d0.mode === "move" && pointersRef.current.size === 2) {
+      const [a, b] = [...pointersRef.current.values()];
+      dragRef.current = {
+        mode: "pinch",
+        id: d0.id,
+        base: baseSize(d0.id),
+        baseRot: baseRot(d0.id),
+        startDist: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
+        startAngle: Math.atan2(b.y - a.y, b.x - a.x),
+        pointerId: d0.pointerId,
+      };
+      e.currentTarget.setPointerCapture(e.pointerId);
+      return;
+    }
     // ¿tocó la manija del elemento elegido?
     const selBox = selectedId ? boxesRef.current.find((b) => b.id === selectedId) : undefined;
     if (selBox) {
@@ -123,6 +156,7 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
           pointerId: e.pointerId,
         };
         e.currentTarget.setPointerCapture(e.pointerId);
+        dragActiveRef.current = true;
         onGrab(selBox.id);
         return;
       }
@@ -137,12 +171,22 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
     if (!id) return;
     const box = boxesRef.current.find((b) => b.id === id)!;
     dragRef.current = { mode: "move", id, dx: p.x - box.cx, dy: p.y - box.cy, pointerId: e.pointerId };
+    dragActiveRef.current = true;
     e.currentTarget.setPointerCapture(e.pointerId);
     onGrab(id);
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType === "touch" && pointersRef.current.has(e.pointerId)) pointersRef.current.set(e.pointerId, toCanvas(e));
     const d = dragRef.current;
+    if (d?.mode === "pinch") {
+      const pts = [...pointersRef.current.values()];
+      if (pts.length < 2) return;
+      const [a, b] = pts;
+      onScale(d.id, d.base, Math.hypot(b.x - a.x, b.y - a.y) / d.startDist);
+      onRotateTo(d.id, d.baseRot + ((Math.atan2(b.y - a.y, b.x - a.x) - d.startAngle) * 180) / Math.PI);
+      return;
+    }
     if (!d || d.pointerId !== e.pointerId) return;
     const p = toCanvas(e);
     if (d.mode === "scale") {
@@ -154,7 +198,12 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
   };
 
   const endDrag = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (dragRef.current?.pointerId === e.pointerId) dragRef.current = null;
+    pointersRef.current.delete(e.pointerId);
+    if (dragRef.current?.mode === "pinch") {
+      // al levantar un dedo termina el pellizco (no se retoma el arrastre para evitar saltos)
+      if (pointersRef.current.size < 2) dragRef.current = null;
+    } else if (dragRef.current?.pointerId === e.pointerId) dragRef.current = null;
+    dragActiveRef.current = dragRef.current !== null;
     const tap = tapRef.current;
     if (tap && tap.pointerId === e.pointerId) {
       tapRef.current = null;

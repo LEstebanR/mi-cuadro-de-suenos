@@ -31,6 +31,8 @@ export interface DrawOptions {
   selectedId?: string | null;
   /** radio de la manija en px del lienzo (depende del tamaño en pantalla) */
   handleRadius?: number;
+  /** guías de la pantalla de bloqueo (solo en la vista previa, nunca en el PNG) */
+  safeZones?: boolean;
 }
 
 /* ---------- utilidades ---------- */
@@ -261,6 +263,46 @@ export function getBackground(format: Format, bg: BackgroundId = "carton"): HTML
   return c;
 }
 
+/* ---------- zona segura de la pantalla de bloqueo ---------- */
+
+/** Fin de la zona de fecha y hora (fracción del alto) en una pantalla de bloqueo típica. */
+export const SAFE_TOP = 0.22;
+/** Inicio de la zona de accesos (linterna, cámara, barra de inicio). */
+export const SAFE_BOTTOM = 0.91;
+
+function drawSafeZones(ctx: CanvasRenderingContext2D, W: number, H: number) {
+  const k = Math.min(W, H) / 1080;
+  const zones: [number, number, string][] = [
+    [0.045, SAFE_TOP, "Aquí irá la hora"],
+    [SAFE_BOTTOM, 0.985, "Accesos del celular"],
+  ];
+  ctx.save();
+  for (const [y0, y1, label] of zones) {
+    const x = W * 0.04, y = H * y0, w = W * 0.92, h = H * (y1 - y0), r = 28 * k;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    ctx.fillStyle = "rgba(255,255,255,0.10)";
+    ctx.fill();
+    ctx.setLineDash([16 * k, 12 * k]);
+    ctx.lineWidth = 3 * k;
+    ctx.shadowColor = "rgba(0,0,0,0.35)";
+    ctx.shadowBlur = 4 * k;
+    ctx.strokeStyle = "rgba(255,255,255,0.75)";
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.font = `600 ${Math.round(26 * k)}px "Archivo Variable", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = 6 * k;
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "rgba(0,0,0,0.35)";
+    ctx.strokeText(label, W / 2, y + h / 2);
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.fillText(label, W / 2, y + h / 2);
+  }
+  ctx.restore();
+}
+
 /* ---------- distribución automática ---------- */
 
 const GRID: Record<Format, (n: number) => [cols: number, rows: number]> = {
@@ -274,8 +316,10 @@ export function autoPlace(format: Format, index: number, count: number, seed: nu
   const rnd = mulberry32(seed + (format === "vertical" ? 11 : 23));
   const n = Math.max(1, count);
   const [cols, rows] = GRID[format](n);
-  const top = format === "vertical" ? 0.2 : 0.22;
-  const area = { x: 0.035 * W, y: top * H, w: 0.93 * W, h: (0.975 - top) * H };
+  // en formato celular se deja libre la zona del reloj (arriba) y la de los accesos (abajo)
+  const top = format === "vertical" ? SAFE_TOP + 0.085 : 0.22;
+  const bottom = format === "vertical" ? SAFE_BOTTOM - 0.01 : 0.975;
+  const area = { x: 0.035 * W, y: top * H, w: 0.93 * W, h: (bottom - top) * H };
   const cellW = area.w / cols, cellH = area.h / rows;
   const row = Math.floor(index / cols) % rows;
   const inRow = Math.min(cols, n - row * cols);
@@ -290,7 +334,7 @@ export function autoPlace(format: Format, index: number, count: number, seed: nu
 }
 
 export function titlePlace(format: Format): Place {
-  return { x: 0.5, y: format === "vertical" ? 0.095 : 0.11, w: 0, aspect: 0, rot: -1.5 };
+  return { x: 0.5, y: format === "vertical" ? SAFE_TOP + 0.04 : 0.11, w: 0, aspect: 0, rot: -1.5 };
 }
 
 export function loosePlace(format: Format, seed: number): Place {
@@ -560,6 +604,7 @@ export function drawBoard(ctx: CanvasRenderingContext2D, board: Board, format: F
     boxes.push(el.kind === "text" ? drawText(ctx, el, place, W, H) : drawCard(ctx, el, place, W, H, opts));
   }
   const sel = opts.selectedId ? boxes.find((b) => b.id === opts.selectedId) : undefined;
+  if (opts.safeZones && format === "vertical") drawSafeZones(ctx, W, H);
   if (sel) drawSelection(ctx, sel, Math.min(W, H) / 1080, opts.handleRadius ?? 24);
   return boxes;
 }

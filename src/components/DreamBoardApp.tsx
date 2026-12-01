@@ -6,6 +6,7 @@ import Celebration from "./Celebration";
 import { CoffeeFloating } from "./CoffeeLink";
 import Credits from "./Credits";
 import Footer from "./Footer";
+import WallpaperPreview from "./WallpaperPreview";
 import CutoutDialog from "./CutoutDialog";
 import PhotoPicker from "./PhotoPicker";
 import {
@@ -26,6 +27,7 @@ import {
 } from "@/lib/board";
 import { BUILTIN_PHOTOS } from "@/lib/catalog";
 import { deleteLocalPhoto, listLocalPhotos } from "@/lib/local-photos";
+import { useHistory } from "@/lib/use-history";
 import { autoPlace, colorOf, drawBoard, ensureFonts, loosePlace, type ImageState } from "@/lib/draw";
 import { nextAlternative, pickPhoto } from "@/lib/match";
 import {
@@ -56,6 +58,7 @@ export default function DreamBoardApp() {
   const [picker, setPicker] = useState<PickerTarget>(null);
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [cutoutId, setCutoutId] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -122,6 +125,31 @@ export default function DreamBoardApp() {
 
   useEffect(() => {
     ensureFonts().then(() => setRenderKey((k) => k + 1));
+  }, []);
+
+  /* ---------- deshacer / rehacer ---------- */
+  const history = useHistory(board, setBoard);
+  const historyRef = useRef(history);
+  useEffect(() => {
+    historyRef.current = history;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const t = e.target as HTMLElement | null;
+      // en campos de texto se respeta el deshacer propio del navegador
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      const key = e.key.toLowerCase();
+      if (key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        historyRef.current.undo();
+      } else if ((key === "z" && e.shiftKey) || key === "y") {
+        e.preventDefault();
+        historyRef.current.redo();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   /* ---------- guardado del borrador ---------- */
@@ -284,6 +312,9 @@ export default function DreamBoardApp() {
       }),
     );
 
+  const rotateTo = (id: string, deg: number) =>
+    setBoard((b) => updateElement(b, id, (e) => ({ ...e, place: { ...e.place, [b.format]: { ...resolvePlace(b, e, b.format), rot: deg } } })));
+
   const rotate = (id: string, deg: number) =>
     setBoard((b) => updateElement(b, id, (e) => ({ ...e, place: { ...e.place, [b.format]: { ...resolvePlace(b, e, b.format), rot: resolvePlace(b, e, b.format).rot + deg } } })));
 
@@ -326,9 +357,11 @@ export default function DreamBoardApp() {
   /* ---------- interfaz ---------- */
   const btn = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors";
   const btnSoft = `${btn} border border-linea bg-papel hover:border-tinta-suave`;
+  const iconTool =
+    "grid size-9 place-items-center rounded-full text-tinta-suave transition-colors hover:bg-papel hover:text-tinta disabled:opacity-30 disabled:hover:bg-transparent";
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[1400px] flex-col px-2 pb-8 sm:px-6 lg:h-dvh lg:min-h-0 lg:overflow-hidden lg:pb-3">
+    <div className={`mx-auto flex min-h-dvh max-w-[1400px] flex-col px-2 sm:px-6 lg:h-dvh lg:min-h-0 lg:overflow-hidden lg:pb-3 ${selected ? "pb-28" : "pb-8"}`}>
       <header className="flex flex-wrap items-center gap-x-4 gap-y-1 py-4 lg:py-3">
         <h1 className="font-display text-2xl font-black tracking-tight sm:text-3xl">
           Mi cuadro de sueños <span className="text-tomate">2027</span>
@@ -494,7 +527,7 @@ export default function DreamBoardApp() {
                 </button>
               ))}
             </div>
-            <div role="radiogroup" aria-label="Papel de fondo" className="flex items-center gap-1 rounded-full border border-linea bg-papel py-1 pr-1 pl-3">
+            <div role="radiogroup" aria-label="Papel de fondo" className="flex items-center gap-1 rounded-full border border-linea bg-papel py-1 pr-1.5 pl-3">
               <span className="mr-1 text-xs font-bold tracking-wide text-tinta-suave uppercase" aria-hidden>
                 Fondo
               </span>
@@ -510,7 +543,7 @@ export default function DreamBoardApp() {
                     title={bg.label}
                     onClick={() => setBoard((b) => ({ ...b, background: bg.id }))}
                     style={{ background: bg.swatch }}
-                    className={`size-9 rounded-full border ${on ? "border-tinta ring-2 ring-tomate ring-offset-1 ring-offset-papel" : "border-linea"}`}
+                    className={`size-8 rounded-full border ${on ? "border-tinta ring-2 ring-tomate ring-offset-1 ring-offset-papel" : "border-linea"}`}
                   />
                 );
               })}
@@ -521,6 +554,17 @@ export default function DreamBoardApp() {
             <button type="button" className={btnSoft} onClick={() => setPicker({ mode: "add" })}>
               + Foto
             </button>
+            <div className="flex items-center gap-1" role="group" aria-label="Historial y vista previa">
+              <button type="button" className={iconTool} onClick={history.undo} disabled={!history.canUndo} aria-label="Deshacer" title="Deshacer (Ctrl/⌘ Z)">
+                <UndoIcon />
+              </button>
+              <button type="button" className={iconTool} onClick={history.redo} disabled={!history.canRedo} aria-label="Rehacer" title="Rehacer (Ctrl/⌘ ⇧ Z)">
+                <UndoIcon flip />
+              </button>
+              <button type="button" className={iconTool} onClick={() => setPreviewOpen(true)} aria-label="Ver como fondo de pantalla" title="Ver como fondo">
+                <EyeIcon />
+              </button>
+            </div>
             <button
               type="button"
               onClick={download}
@@ -544,6 +588,7 @@ export default function DreamBoardApp() {
               onGrab={grab}
               onMove={move}
               onScale={scaleFrom}
+              onRotateTo={rotateTo}
             />
             </div>
 
@@ -574,7 +619,22 @@ export default function DreamBoardApp() {
       </main>
 
       <Footer onCredits={() => setCreditsOpen(true)} />
-      <CoffeeFloating />
+      {selected ? (
+        <MobileEditBar
+          el={selected}
+          onChangePhoto={() => changePhoto(selected.id)}
+          onCutout={() => setCutoutId(selected.id)}
+          onMore={() => {
+            const panel = document.getElementById("panel-edicion");
+            panel?.scrollIntoView({ behavior: "smooth", block: "start" });
+            if (selected.kind === "text") setTimeout(() => panel?.querySelector("textarea")?.focus({ preventScroll: true }), 350);
+          }}
+          onRemove={() => remove(selected.id)}
+          onDone={() => setSelectedId(null)}
+        />
+      ) : null}
+      <CoffeeFloating hiddenOnMobile={selected !== null} />
+      <WallpaperPreview open={previewOpen} board={board} format={format} photos={photoMap} images={images} onClose={() => setPreviewOpen(false)} />
 
       <PhotoPicker
         open={picker !== null}
@@ -642,6 +702,7 @@ function ElementPanel({ el, wide, onDone, onChangePhoto, onChoosePhoto, onResize
   const label = el.kind === "goal" ? "Propósito" : el.kind === "photo" ? "Foto" : "Texto";
   return (
     <aside
+      id="panel-edicion"
       aria-label={`Opciones: ${label}`}
       className={shell}
     >
@@ -797,6 +858,113 @@ function RefreshIcon() {
   return (
     <svg {...iconProps}>
       <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5" />
+    </svg>
+  );
+}
+
+function UndoIcon({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg {...iconProps} style={flip ? { transform: "scaleX(-1)" } : undefined}>
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+    </svg>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+/* ---------- barra flotante de edición (solo celular) ---------- */
+
+function MobileEditBar({
+  el,
+  onChangePhoto,
+  onCutout,
+  onMore,
+  onRemove,
+  onDone,
+}: {
+  el: BoardElement;
+  onChangePhoto: () => void;
+  onCutout: () => void;
+  onMore: () => void;
+  onRemove: () => void;
+  onDone: () => void;
+}) {
+  const item = "flex min-w-14 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-medium text-papel/90 active:bg-white/10";
+  return (
+    <div
+      role="toolbar"
+      aria-label="Editar elemento"
+      className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md items-center justify-around rounded-2xl bg-tinta/95 px-1 py-1 shadow-[0_12px_32px_-10px_rgba(0,0,0,0.55)] backdrop-blur lg:hidden"
+    >
+      {el.kind === "text" ? (
+        <button type="button" className={item} onClick={onMore}>
+          <PencilIcon />
+          Editar
+        </button>
+      ) : (
+        <>
+          <button type="button" className={item} onClick={onChangePhoto}>
+            <RefreshIcon />
+            Foto
+          </button>
+          <button type="button" className={item} onClick={onCutout}>
+            <ScissorsIcon />
+            Recortar
+          </button>
+        </>
+      )}
+      <button type="button" className={item} onClick={onMore}>
+        <SlidersIcon />
+        Estilo
+      </button>
+      <button type="button" className={item} onClick={onRemove}>
+        <TrashIcon />
+        Quitar
+      </button>
+      <button type="button" className={`${item} text-mostaza`} onClick={onDone}>
+        <CheckIcon />
+        Listo
+      </button>
+    </div>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+    </svg>
+  );
+}
+
+function SlidersIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M20 6 9 17l-5-5" />
     </svg>
   );
 }
