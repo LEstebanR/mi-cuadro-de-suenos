@@ -33,6 +33,9 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boxesRef = useRef<HitBox[]>([]);
   const dragRef = useRef<Drag | null>(null);
+  /** toque pendiente en celular: se elige la pieza al soltar si el dedo no se desplazó */
+  const tapRef = useRef<{ id: string | null; x: number; y: number; pointerId: number } | null>(null);
+  const selectedRef = useRef(selectedId);
   const [cssWidth, setCssWidth] = useState(0);
   const { w: W, h: H } = CANVAS_SIZES[format];
   const k = Math.min(W, H) / 1080;
@@ -59,10 +62,43 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
     );
   }, [board, format, photos, images, renderKey, selectedId, pxPerCss]);
 
-  const toCanvas = (e: React.PointerEvent) => {
+  const toCanvas = (e: { clientX: number; clientY: number }) => {
     const r = canvasRef.current!.getBoundingClientRect();
     return { x: ((e.clientX - r.left) * W) / r.width, y: ((e.clientY - r.top) * H) / r.height };
   };
+
+  /** ¿El punto cae sobre la manija o la pieza elegida? Solo eso captura el dedo. */
+  const onSelectedOrHandle = (x: number, y: number): boolean => {
+    const sel = selectedRef.current;
+    const box = sel ? boxesRef.current.find((b) => b.id === sel) : undefined;
+    if (!box) return false;
+    const hp = handlePoint(box, k);
+    if (Math.hypot(x - hp.x, y - hp.y) <= HANDLE_CSS_HIT * pxPerCss) return true;
+    return hitTest(boxesRef.current, x, y) === sel;
+  };
+  const onSelectedOrHandleRef = useRef(onSelectedOrHandle);
+  // el escuchador nativo de toques lee siempre la selección y la escala actuales
+  useEffect(() => {
+    selectedRef.current = selectedId;
+    onSelectedOrHandleRef.current = onSelectedOrHandle;
+  });
+
+  // En celular: deslizar sobre el lienzo desplaza la página, salvo que el dedo empiece sobre
+  // la pieza elegida (o su manija); ahí se bloquea el desplazamiento para poder arrastrarla.
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const onTouchStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!t || e.touches.length > 1) return;
+      const r = el.getBoundingClientRect();
+      const x = ((t.clientX - r.left) * el.width) / r.width;
+      const y = ((t.clientY - r.top) * el.height) / r.height;
+      if (onSelectedOrHandleRef.current(x, y)) e.preventDefault();
+    };
+    el.addEventListener("touchstart", onTouchStart, { passive: false });
+    return () => el.removeEventListener("touchstart", onTouchStart);
+  }, []);
 
   const baseSize = (id: string) => {
     const el = board.elements.find((x) => x.id === id);
@@ -92,6 +128,11 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
       }
     }
     const id = hitTest(boxesRef.current, p.x, p.y);
+    if (e.pointerType === "touch" && id !== selectedId) {
+      // en celular, tocar elige la pieza (al soltar); arrastrar sin elegirla desplaza la página
+      tapRef.current = { id, x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+      return;
+    }
     onSelect(id);
     if (!id) return;
     const box = boxesRef.current.find((b) => b.id === id)!;
@@ -114,6 +155,12 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
 
   const endDrag = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (dragRef.current?.pointerId === e.pointerId) dragRef.current = null;
+    const tap = tapRef.current;
+    if (tap && tap.pointerId === e.pointerId) {
+      tapRef.current = null;
+      // un toque (sin desplazamiento) elige la pieza; si la página se desplazó, llega pointercancel
+      if (e.type === "pointerup" && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12) onSelect(tap.id);
+    }
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
@@ -148,7 +195,7 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
       tabIndex={0}
       role="img"
       aria-label={`Vista previa del cuadro (${format === "vertical" ? "vertical para celular" : "horizontal"}). Arrastra fotos y textos para moverlos y la manija de la esquina para cambiar su tamaño. Con el teclado: flechas para mover, + y − para el tamaño.`}
-      className="block h-auto w-full max-w-full sm:max-h-[80dvh] sm:w-auto lg:max-h-[calc(100dvh-230px)] cursor-grab touch-none rounded-sm shadow-[0_18px_50px_-20px_rgba(42,33,24,0.55)] select-none active:cursor-grabbing"
+      className="block h-auto w-full max-w-full sm:max-h-[80dvh] sm:w-auto lg:max-h-[calc(100dvh-230px)] cursor-grab touch-pan-y touch-pinch-zoom rounded-sm shadow-[0_18px_50px_-20px_rgba(42,33,24,0.55)] select-none active:cursor-grabbing"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}

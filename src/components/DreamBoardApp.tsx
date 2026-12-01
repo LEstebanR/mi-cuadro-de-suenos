@@ -631,7 +631,7 @@ function ElementPanel({ el, wide, onDone, onChangePhoto, onChoosePhoto, onResize
         <h3 className="font-display text-lg font-bold">Edita tu cuadro</h3>
         <ul className="mt-2 space-y-1.5 text-sm text-tinta-suave">
           <li>Toca una foto o un texto para elegirlo.</li>
-          <li>Arrástralo para moverlo: lo último que muevas queda encima.</li>
+          <li>Arrástralo para moverlo: lo último que muevas queda encima. En el celular, primero tócalo y luego arrástralo; deslizar sobre el resto del cuadro mueve la página.</li>
           <li>Usa la manija roja de la esquina para ampliarlo o reducirlo.</li>
           <li>Con «+ Texto» y «+ Foto» agregas más recortes.</li>
         </ul>
