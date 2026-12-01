@@ -1,26 +1,38 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo";
+@import "@fontsource-variable/fraunces";
+@import "@fontsource/anton";
+@import "@fontsource-variable/caveat";
+@import "@fontsource/special-elite";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-crema: #f4ecdd;
+  --color-papel: #fbf7ef;
+  --color-kraft: #d9c5a3;
+  --color-tinta: #2a2118;
+  --color-tinta-suave: #5c4d3c;
+  --color-tomate: #b8361f;
+  --color-tomate-oscuro: #922a17;
+  --color-mostaza: #e3a92b;
+  --color-linea: #e2d5bf;
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --font-display: "Fraunces Variable", Georgia, serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-crema);
+  color: var(--color-tinta);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-mostaza);
+  outline-offset: 2px;
+}
+
+dialog::backdrop {
+  background: rgb(42 33 24 / 0.55);
 }
