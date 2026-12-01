@@ -931,8 +931,6 @@ export const BUILTIN_PHOTOS: Photo[] = [
       "hogar"
     ],
     "tags": [
-      "mudarme",
-      "mudanza",
       "independizarme",
       "apartamento",
       "apto",
@@ -2094,5 +2092,73 @@ export const BUILTIN_PHOTOS: Photo[] = [
     "source": "https://commons.wikimedia.org/wiki/File:Gouache.jpg",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+    "id": "auditorio",
+    "src": "/photos/auditorio.jpg",
+    "width": 1100,
+    "height": 733,
+    "alt": "Auditorio con escenario y pantalla para una conferencia",
+    "categories": [
+      "trabajo"
+    ],
+    "tags": [
+      "presentacion",
+      "charla",
+      "dar una charla",
+      "conferencia",
+      "hablar en publico",
+      "exponer",
+      "ponencia",
+      "ted"
+    ],
+    "author": "Yu Chu Chin",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Hugh_Stretton_Oration_2026_at_Elder_Hall,_Adelaide_University_(DSCF7307).jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "mudanza",
+    "src": "/photos/mudanza.jpg",
+    "width": 1100,
+    "height": 825,
+    "alt": "Camión de mudanza con cajas y muebles",
+    "categories": [
+      "hogar"
+    ],
+    "tags": [
+      "mudarme",
+      "mudanza",
+      "cambiarme de casa",
+      "trasteo",
+      "mudarme de ciudad",
+      "irme a vivir"
+    ],
+    "author": "brownpau",
+    "source": "https://commons.wikimedia.org/wiki/File:An_Overview_of_Moving_Companies_and_Their_Use_of_Moving_Boxes.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+    "id": "artista",
+    "src": "/photos/artista.jpg",
+    "width": 1100,
+    "height": 1100,
+    "alt": "Artista pintando un cuadro en blanco y negro",
+    "categories": [
+      "aprendizaje"
+    ],
+    "tags": [
+      "pintar un cuadro",
+      "pintar cuadros",
+      "ser artista",
+      "artista",
+      "lienzo",
+      "exponer mis cuadros"
+    ],
+    "author": "Comoore",
+    "source": "https://commons.wikimedia.org/wiki/File:Chris_OMoore_painting_at_easel_2023.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
   }
 ];

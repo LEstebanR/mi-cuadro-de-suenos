@@ -352,10 +352,26 @@ export function loosePlace(format: Format, seed: number): Place {
 
 /* ---------- elementos ---------- */
 
-function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
-  const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+/**
+ * Dibuja la foto cubriendo el área. Con encuadre, el centro (x, y en 0..1 de la foto) y el zoom
+ * deciden qué parte se ve; nunca deja huecos (el centro se ajusta a los bordes).
+ */
+export function drawCover(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  crop?: { x: number; y: number; zoom: number },
+) {
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  const s = Math.max(w / iw, h / ih) * Math.max(1, crop?.zoom ?? 1);
   const sw = w / s, sh = h / s;
-  ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
+  const cx = (crop?.x ?? 0.5) * iw, cy = (crop?.y ?? 0.5) * ih;
+  const sx = Math.min(iw - sw, Math.max(0, cx - sw / 2));
+  const sy = Math.min(ih - sh, Math.max(0, cy - sh / 2));
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
 }
 
 /** Tarjeta rectangular: papel rasgado con sombra y la foto encima. */
@@ -386,7 +402,7 @@ function drawPaperPhoto(
   tornRect(ctx, pw, ph, margin * 0.12, Math.max(10, w / 18), rnd);
   ctx.clip();
   if (img instanceof HTMLImageElement) {
-    drawCover(ctx, img, -pw / 2, -ph / 2, pw, ph);
+    drawCover(ctx, img, -pw / 2, -ph / 2, pw, ph, el.crop && el.crop.photoId === el.photoId ? el.crop : undefined);
     // tono de papel impreso
     ctx.fillStyle = "rgba(255,236,205,0.10)";
     ctx.fillRect(-pw / 2, -ph / 2, pw, ph);

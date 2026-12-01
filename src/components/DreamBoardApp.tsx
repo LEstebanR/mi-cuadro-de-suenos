@@ -6,6 +6,7 @@ import Celebration from "./Celebration";
 import { CoffeeFloating } from "./CoffeeLink";
 import Credits from "./Credits";
 import Footer from "./Footer";
+import FrameDialog from "./FrameDialog";
 import WallpaperPreview from "./WallpaperPreview";
 import CutoutDialog from "./CutoutDialog";
 import PhotoPicker from "./PhotoPicker";
@@ -93,6 +94,7 @@ export default function DreamBoardApp() {
   });
   const storageWarnedRef = useRef(false);
   const [cutoutId, setCutoutId] = useState<string | null>(null);
+  const [frameId, setFrameId] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -606,6 +608,7 @@ export default function DreamBoardApp() {
             onText={(id, text) => patch(id, (e) => ({ ...e, text }) as BoardElement)}
             onToggleLabel={(id) => patch(id, (e) => (e.kind === "goal" ? { ...e, showLabel: e.showLabel === false } : e))}
             onCutout={setCutoutId}
+            onFrame={setFrameId}
             onTogglePlain={(id) => patch(id, (e) => (e.kind === "photo" ? e : { ...e, plain: !e.plain }))}
           />
         )}
@@ -842,6 +845,7 @@ export default function DreamBoardApp() {
           onText={(id, text) => patch(id, (e) => ({ ...e, text }) as BoardElement)}
           onToggleLabel={(id) => patch(id, (e) => (e.kind === "goal" ? { ...e, showLabel: e.showLabel === false } : e))}
           onCutout={setCutoutId}
+          onFrame={setFrameId}
           onTogglePlain={(id) => patch(id, (e) => (e.kind === "photo" ? e : { ...e, plain: !e.plain }))}
         />
       )}
@@ -876,6 +880,27 @@ export default function DreamBoardApp() {
         onDeleteLocal={(p) => void onDeleteLocal(p)}
         onClose={() => setPicker(null)}
       />
+      {(() => {
+        const el = board.elements.find((x) => x.id === frameId);
+        if (!el || el.kind === "text" || !el.photoId) return null;
+        const photo = photoMap.get(el.photoId);
+        if (!photo) return null;
+        // proporción del área de la foto dentro de la tarjeta (sin el borde de papel)
+        const W = CANVAS_SIZES[format].w;
+        const pl = resolvePlace(board, el, format);
+        const w = pl.w * W, m = Math.max(6, w * 0.035);
+        const aspect = Math.max(0.3, (w * pl.aspect - 2 * m) / (w - 2 * m));
+        return (
+          <FrameDialog
+            key={`${el.id}:${el.photoId}`}
+            photo={photo}
+            aspect={aspect}
+            current={el.crop && el.crop.photoId === el.photoId ? el.crop : undefined}
+            onChange={(crop) => patch(el.id, (e) => (e.kind === "text" ? e : { ...e, crop }))}
+            onClose={() => setFrameId(null)}
+          />
+        );
+      })()}
       {cutoutEl && (
         <CutoutDialog
           key={`${cutoutEl.id}:${cutoutEl.photoId}`}
@@ -911,10 +936,11 @@ interface PanelProps {
   onText: (id: string, t: string) => void;
   onToggleLabel: (id: string) => void;
   onCutout: (id: string) => void;
+  onFrame: (id: string) => void;
   onTogglePlain: (id: string) => void;
 }
 
-function ElementPanel({ el, variant, matchHeight, onDone, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText, onToggleLabel, onCutout, onTogglePlain }: PanelProps) {
+function ElementPanel({ el, variant, matchHeight, onDone, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText, onToggleLabel, onCutout, onFrame, onTogglePlain }: PanelProps) {
   const shell =
     variant === "desktop" // columna izquierda en escritorio
       ? "panel-in hidden max-h-full w-[300px] shrink-0 overflow-y-auto rounded-xl border border-linea bg-papel p-4 lg:block"
@@ -965,10 +991,22 @@ function ElementPanel({ el, variant, matchHeight, onDone, onChangePhoto, onChoos
                 Elegir…
               </button>
             </div>
-            <button type="button" className={chip} onClick={() => onCutout(el.id)} disabled={!el.photoId}>
-              <ScissorsIcon />
-              {el.cutout && el.cutout.photoId === el.photoId ? "Ajustar recorte" : "Recortar silueta"}
-            </button>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                className={chip}
+                onClick={() => onFrame(el.id)}
+                disabled={!el.photoId || (el.cutout !== undefined && el.cutout.photoId === el.photoId)}
+                title={el.cutout && el.cutout.photoId === el.photoId ? "Con la silueta recortada no se usa el encuadre" : "Elegir qué parte de la foto se ve"}
+              >
+                <CropIcon />
+                Encuadrar
+              </button>
+              <button type="button" className={chip} onClick={() => onCutout(el.id)} disabled={!el.photoId}>
+                <ScissorsIcon />
+                Silueta
+              </button>
+            </div>
           </>
         )}
 
@@ -1374,6 +1412,15 @@ function LandscapeIcon() {
   return (
     <svg {...iconProps} width={16} height={16}>
       <rect x="2" y="7" width="20" height="10" rx="2" />
+    </svg>
+  );
+}
+
+function CropIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M6 2v14a2 2 0 0 0 2 2h14" />
+      <path d="M18 22V8a2 2 0 0 0-2-2H2" />
     </svg>
   );
 }

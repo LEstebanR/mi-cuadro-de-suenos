@@ -78,3 +78,9 @@ test("varios propósitos de gimnasio reciben fotos distintas", () => {
   const ids = b.elements.filter((e) => e.kind === "goal").map((e) => (e as { photoId: string }).photoId);
   expect(new Set(ids).size).toBe(ids.length);
 });
+
+test("presentación, mudanza y pintar un cuadro", () => {
+  expect(cat("Dar una charla en una conferencia").id).toBe("auditorio");
+  expect(cat("Mudarme a otra ciudad").id).toBe("mudanza");
+  expect(cat("Pintar un cuadro").id).toBe("artista");
+});

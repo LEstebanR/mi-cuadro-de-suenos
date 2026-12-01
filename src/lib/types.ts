@@ -78,6 +78,15 @@ export interface Cutout {
   bbox: [number, number, number, number];
 }
 
+/** Encuadre de la foto dentro de su tarjeta: centro (0..1 de la foto) y acercamiento (1 = cubrir). */
+export interface Crop {
+  /** foto a la que pertenece; si la foto cambia, el encuadre deja de aplicarse */
+  photoId: string;
+  x: number;
+  y: number;
+  zoom: number;
+}
+
 interface BaseElement {
   id: string;
   /** El mayor queda encima. */
@@ -99,12 +108,14 @@ export interface GoalElement extends BaseElement {
   /** true = etiqueta sin fondo de papel, solo letras */
   plain?: boolean;
   cutout?: Cutout;
+  crop?: Crop;
 }
 
 export interface PhotoElement extends BaseElement {
   kind: "photo";
   photoId: string;
   cutout?: Cutout;
+  crop?: Crop;
 }
 
 export interface TextElement extends BaseElement {

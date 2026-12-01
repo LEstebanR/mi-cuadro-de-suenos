@@ -94,6 +94,7 @@ export function CoffeeFloating({ compactOnMobile = false }: { compactOnMobile?: 
               <div className="min-w-0">
                 <p className="font-display text-base font-bold leading-tight">Invítame un café</p>
                 <p className="text-xs text-tinta-suave">Si tu cuadro te gustó, me ayudas a seguir mejorándolo.</p>
+                <p className="mt-0.5 text-xs font-semibold text-tinta">Los montos están en dólares (USD).</p>
               </div>
               <button
                 type="button"
