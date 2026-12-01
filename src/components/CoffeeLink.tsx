@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Loader } from "./Logo";
 
 export const BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/lesteban?l=es";
 /** Widget oficial de Buy Me a Coffee: a diferencia de la página normal, sí se puede mostrar dentro de la app. */
@@ -108,7 +109,12 @@ export function CoffeeFloating({ compactOnMobile = false }: { compactOnMobile?: 
               </button>
             </header>
             <div className="relative flex-1 bg-white">
-              {!loaded && <p className="absolute inset-0 grid place-items-center text-sm text-tinta-suave">Cargando…</p>}
+              {!loaded && (
+                <p className="absolute inset-0 flex items-center justify-center gap-2.5 text-sm text-tinta-suave">
+                  <Loader label="Cargando Buy Me a Coffee" className="text-base" />
+                  Cargando…
+                </p>
+              )}
               {/* contenido de Buy Me a Coffee: solo se carga cuando la persona abre el panel */}
               <iframe
                 src={WIDGET_URL}

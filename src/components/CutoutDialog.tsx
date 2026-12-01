@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cutoutFromPolygon, getSticker } from "@/lib/cutout";
 import { segmentAt } from "@/lib/segmenter";
+import { Loader } from "./Logo";
 import type { Cutout, Photo } from "@/lib/types";
 
 interface Props {
@@ -202,7 +203,8 @@ export default function CutoutDialog({ photo, current, onApply, onClose }: Props
               className={`block h-auto max-h-[56dvh] w-auto max-w-full ${mode === "manual" ? "touch-none" : ""} ${status.kind === "working" ? "cursor-wait opacity-80" : "cursor-crosshair"}`}
             />
             {(status.kind === "loading" || status.kind === "working") && mode === "auto" && (
-              <span aria-live="polite" className="absolute rounded-full bg-tinta/85 px-4 py-2 text-sm font-semibold text-papel">
+              <span aria-live="polite" className="absolute inline-flex items-center gap-2 rounded-full bg-tinta px-4 py-2 text-sm font-semibold text-papel">
+                <Loader label={status.msg ?? "Cargando"} />
                 {status.msg}
               </span>
             )}

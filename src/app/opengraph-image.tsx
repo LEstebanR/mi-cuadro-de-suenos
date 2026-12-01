@@ -1,6 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { LOGO_SVG } from "@/components/Logo";
+
+const LOGO = `data:image/svg+xml;base64,${Buffer.from(LOGO_SVG).toString("base64")}`;
 
 // Imagen para compartir el enlace (WhatsApp, Facebook, LinkedIn, X). Se genera al compilar.
 export const alt = "Mi cuadro de sueños 2027: escribe tus propósitos y arma un collage de recortes para el fondo de tu celular.";
@@ -42,21 +45,8 @@ export default async function Image() {
       <div style={{ width: "100%", height: "100%", display: "flex", background: MESA, padding: 56, gap: 48 }}>
         {/* texto */}
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", width: 520 }}>
-          <div
-            style={{
-              display: "flex",
-              alignSelf: "flex-start",
-              background: TINTA,
-              color: PAPEL,
-              fontFamily: "Fraunces",
-              fontSize: 34,
-              padding: "6px 14px",
-              transform: "rotate(-6deg)",
-            }}
-          >
-            27
-          </div>
-          <div style={{ display: "flex", marginTop: 34, fontFamily: "Fraunces", fontSize: 76, lineHeight: 1.02, color: TINTA, letterSpacing: -1.5 }}>
+          <img src={LOGO} alt="" width={84} height={84} />
+          <div style={{ display: "flex", marginTop: 28, fontFamily: "Fraunces", fontSize: 76, lineHeight: 1.02, color: TINTA, letterSpacing: -1.5 }}>
             Mi cuadro de sueños 2027
           </div>
           <div style={{ display: "flex", marginTop: 24, fontFamily: "Archivo", fontSize: 28, lineHeight: 1.35, color: TINTA_SUAVE }}>

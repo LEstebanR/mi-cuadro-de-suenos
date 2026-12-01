@@ -455,14 +455,17 @@ function drawCard(ctx: CanvasRenderingContext2D, el: BoardElement & { kind: "goa
   }
 
   // la etiqueta se puede ocultar, salvo si la foto falló (así el propósito sigue visible)
-  const labelVisible = el.kind === "goal" && (el.showLabel !== false || !(img instanceof HTMLImageElement));
-  if (el.kind === "goal" && labelVisible && el.text.trim()) {
-    const color = colorOf(el.color);
+  // etiqueta: la de un propósito (se puede ocultar, salvo si la foto falló) o el texto opcional de una foto
+  const labelText = (el.kind === "goal" ? el.text : (el.text ?? "")).trim();
+  const labelVisible = el.kind === "goal" ? el.showLabel !== false || !(img instanceof HTMLImageElement) : labelText.length > 0;
+  const labelFont = el.font ?? "anton";
+  if (labelVisible && labelText) {
+    const color = colorOf(el.color ?? "papel");
     const maxW = w * 0.86;
     const pad = Math.max(10, w * 0.035);
-    const { lines, px } = fitText(ctx, el.text.trim(), el.font, maxW - pad * 2, 3, Math.max(20, w * 0.085), Math.max(14, w * 0.045));
-    ctx.font = cssFont(el.font, px);
-    const lh = px * fontOf(el.font).scale * 1.12;
+    const { lines, px } = fitText(ctx, labelText, labelFont, maxW - pad * 2, 3, Math.max(20, w * 0.085), Math.max(14, w * 0.045));
+    ctx.font = cssFont(labelFont, px);
+    const lh = px * fontOf(labelFont).scale * 1.12;
     const textW = Math.max(...lines.map((l) => ctx.measureText(l).width));
     const sw = Math.min(maxW, textW + pad * 2);
     const sh = lines.length * lh + pad * 1.2;

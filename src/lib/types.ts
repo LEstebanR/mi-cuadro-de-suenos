@@ -116,6 +116,11 @@ export interface PhotoElement extends BaseElement {
   photoId: string;
   cutout?: Cutout;
   crop?: Crop;
+  /** texto opcional sobre la foto (como la etiqueta de un propósito) */
+  text?: string;
+  font?: FontId;
+  color?: ColorId;
+  plain?: boolean;
 }
 
 export interface TextElement extends BaseElement {

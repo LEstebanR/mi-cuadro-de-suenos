@@ -6,6 +6,7 @@ import Celebration from "./Celebration";
 import { CoffeeFloating } from "./CoffeeLink";
 import Credits from "./Credits";
 import Footer from "./Footer";
+import Logo, { Loader } from "./Logo";
 import FrameDialog from "./FrameDialog";
 import WallpaperPreview from "./WallpaperPreview";
 import CutoutDialog from "./CutoutDialog";
@@ -76,15 +77,14 @@ export default function DreamBoardApp() {
   // compartir con el menú nativo en pantallas táctiles que acepten archivos; en escritorio se descarga
   const [canShareFiles] = useState(() => {
     try {
-      return (
-        window.matchMedia("(pointer: coarse)").matches &&
-        typeof navigator.canShare === "function" &&
-        navigator.canShare({ files: [new File([""], "x.png", { type: "image/png" })] })
-      );
+      return typeof navigator.canShare === "function" && navigator.canShare({ files: [new File([""], "x.png", { type: "image/png" })] });
     } catch {
       return false;
     }
   });
+  // en pantallas táctiles «Compartir» es la acción principal; en escritorio, «Descargar»
+  const [isTouch] = useState(() => window.matchMedia("(pointer: coarse)").matches);
+  const shareFirst = canShareFiles && isTouch;
   const [tipsSeen, setTipsSeen] = useState(() => {
     try {
       return localStorage.getItem(TIPS_KEY) === "1";
@@ -509,14 +509,14 @@ export default function DreamBoardApp() {
     </Menu>
   );
 
-  const primaryAction = canShareFiles ? (
+  const primaryAction = shareFirst ? (
     <button type="button" onClick={share} disabled={downloading} className={btnPrimary}>
-      <ShareIcon />
+      {downloading ? <Loader label="Preparando la imagen" /> : <ShareIcon />}
       {downloading ? "Preparando…" : "Compartir"}
     </button>
   ) : (
     <button type="button" onClick={download} disabled={downloading} className={btnPrimary}>
-      <DownloadIcon />
+      {downloading ? <Loader label="Preparando la imagen" /> : <DownloadIcon />}
       {downloading ? "Preparando…" : "Descargar"}
     </button>
   );
@@ -524,9 +524,7 @@ export default function DreamBoardApp() {
   return (
     <div className={`mx-auto flex min-h-dvh max-w-[1400px] flex-col px-2 sm:px-6 lg:h-dvh lg:min-h-0 lg:overflow-hidden lg:pb-3 ${selected ? "pb-28" : "pb-8"}`}>
       <header className="flex items-center gap-2.5 py-3">
-        <span aria-hidden className="logo-recorte grid h-8 min-w-8 -rotate-6 place-items-center bg-tinta px-1.5 font-display text-sm font-black text-papel">
-          27
-        </span>
+        <Logo className="size-8" />
         <h1 className="font-display text-lg font-bold tracking-tight sm:text-xl">Mi cuadro de sueños</h1>
       </header>
 
@@ -561,6 +559,11 @@ export default function DreamBoardApp() {
             <button type="button" className={iconTool} onClick={() => setPreviewOpen(true)} aria-label="Ver como fondo de pantalla" title="Ver como fondo">
               <EyeIcon />
             </button>
+            {canShareFiles && !shareFirst && (
+              <button type="button" className={iconTool} onClick={share} disabled={downloading} aria-label="Compartir imagen" title="Compartir imagen">
+                <ShareIcon />
+              </button>
+            )}
           </div>
           <div className="lg:hidden">
           <Menu label="Más opciones" align="end" className={iconTool} trigger={<DotsIcon />}>
@@ -575,7 +578,7 @@ export default function DreamBoardApp() {
             <MenuItem icon={<EyeIcon />} onClick={() => setPreviewOpen(true)}>
               Ver como fondo
             </MenuItem>
-            {canShareFiles && (
+            {shareFirst && (
               <MenuItem icon={<DownloadIcon />} onClick={download}>
                 Descargar PNG
               </MenuItem>
@@ -609,7 +612,7 @@ export default function DreamBoardApp() {
             onToggleLabel={(id) => patch(id, (e) => (e.kind === "goal" ? { ...e, showLabel: e.showLabel === false } : e))}
             onCutout={setCutoutId}
             onFrame={setFrameId}
-            onTogglePlain={(id) => patch(id, (e) => (e.kind === "photo" ? e : { ...e, plain: !e.plain }))}
+            onTogglePlain={(id) => patch(id, (e) => ({ ...e, plain: !e.plain }) as BoardElement)}
           />
         )}
         {goalsOpen || !hasGoals ? (
@@ -846,7 +849,7 @@ export default function DreamBoardApp() {
           onToggleLabel={(id) => patch(id, (e) => (e.kind === "goal" ? { ...e, showLabel: e.showLabel === false } : e))}
           onCutout={setCutoutId}
           onFrame={setFrameId}
-          onTogglePlain={(id) => patch(id, (e) => (e.kind === "photo" ? e : { ...e, plain: !e.plain }))}
+          onTogglePlain={(id) => patch(id, (e) => ({ ...e, plain: !e.plain }) as BoardElement)}
         />
       )}
       {selected && !sheetOpen ? (
@@ -968,6 +971,18 @@ function ElementPanel({ el, variant, matchHeight, onDone, onChangePhoto, onChoos
             className="w-full resize-none rounded-lg border border-linea bg-white px-3 py-2"
           />
         )}
+        {el.kind === "photo" && (
+          <label className="flex flex-col gap-1 text-sm font-semibold">
+            Texto sobre la foto <span className="font-normal text-tinta-suave">(opcional)</span>
+            <input
+              value={el.text ?? ""}
+              onChange={(e) => onText(el.id, e.target.value)}
+              placeholder="Ej.: Nuestra casa en la playa"
+              maxLength={120}
+              className="min-h-11 rounded-lg border border-linea bg-white px-3 font-normal placeholder:text-tinta-suave/60"
+            />
+          </label>
+        )}
         {el.kind === "goal" && (
           <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-linea bg-white px-3 text-sm font-semibold">
             <input
@@ -1029,7 +1044,7 @@ function ElementPanel({ el, variant, matchHeight, onDone, onChangePhoto, onChoos
           </button>
         </div>
 
-        {(el.kind === "text" || (el.kind === "goal" && el.showLabel !== false)) && (
+        {(el.kind === "text" || (el.kind === "goal" && el.showLabel !== false) || (el.kind === "photo" && (el.text ?? "").trim() !== "")) && (
           <>
             <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-linea bg-white px-3 text-sm font-semibold">
               <input type="checkbox" role="switch" checked={!el.plain} onChange={() => onTogglePlain(el.id)} className="size-5 accent-tomate" />
@@ -1041,12 +1056,12 @@ function ElementPanel({ el, variant, matchHeight, onDone, onChangePhoto, onChoos
                   key={f.id}
                   type="button"
                   role="radio"
-                  aria-checked={el.font === f.id}
+                  aria-checked={(el.font ?? "anton") === f.id}
                   aria-label={`Fuente ${f.label}`}
                   title={f.label}
                   onClick={() => onFont(el.id, f.id)}
                   style={{ fontFamily: f.family, fontWeight: f.weight }}
-                  className={`min-h-11 rounded-lg text-lg leading-none transition-colors ${el.font === f.id ? "bg-tinta text-papel" : "border border-linea bg-white hover:bg-crema"}`}
+                  className={`min-h-11 rounded-lg text-lg leading-none transition-colors ${(el.font ?? "anton") === f.id ? "bg-tinta text-papel" : "border border-linea bg-white hover:bg-crema"}`}
                 >
                   Aa
                 </button>
@@ -1058,12 +1073,12 @@ function ElementPanel({ el, variant, matchHeight, onDone, onChangePhoto, onChoos
                   key={c.id}
                   type="button"
                   role="radio"
-                  aria-checked={el.color === c.id}
+                  aria-checked={(el.color ?? "papel") === c.id}
                   aria-label={`Color ${c.label}`}
                   title={c.label}
                   onClick={() => onColor(el.id, c.id)}
                   style={{ background: colorOf(c.id).bg }}
-                  className={`aspect-square min-h-10 rounded-full ring-1 ring-black/10 ${el.color === c.id ? "outline-2 outline-offset-2 outline-tinta" : ""}`}
+                  className={`aspect-square min-h-10 rounded-full ring-1 ring-black/10 ${(el.color ?? "papel") === c.id ? "outline-2 outline-offset-2 outline-tinta" : ""}`}
                 />
               ))}
             </div>
