@@ -26,7 +26,9 @@ bun test         # pruebas del selector de fotos
 
 ## Recorte de silueta
 
-«Recortar silueta» separa el sujeto principal del fondo con un toque, usando MediaPipe MagicTouch (`@mediapipe/tasks-vision`, Apache-2.0). Corre en el navegador: el modelo (`public/models/magic_touch.tflite`, 6 MB) y el runtime WASM (copiado a `public/mediapipe` por `bun run dev`/`build`) se sirven desde la propia app y solo se descargan la primera vez que alguien recorta.
+«Recortar silueta» separa el sujeto principal del fondo con un toque, usando MediaPipe MagicTouch (`@mediapipe/tasks-vision`, Apache-2.0). Corre en el navegador, en un Web Worker (`public/segment-worker.mjs`) para no congelar la interfaz, con respaldo en el hilo principal. El modelo (`public/models/magic_touch.tflite`, 6 MB) y el runtime WASM (copiado a `public/mediapipe` por `bun run dev`/`build`) se sirven desde la propia app, se precargan al elegir una foto y quedan en caché 30 días.
+
+Las miniaturas del catálogo (`public/thumbs`) se generan con `bun scripts/make-thumbs.ts`.
 
 La app no tiene backend: es una página estática.
 

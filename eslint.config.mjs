@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // runtime de MediaPipe copiado desde node_modules
     "public/mediapipe/**",
+    "public/segment-worker.mjs",
   ]),
 ]);
 

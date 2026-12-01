@@ -32,7 +32,7 @@ export default function Credits({ open, photos, onClose }: { open: boolean; phot
           {builtin.map((p) => (
             <li key={p.id} className="flex gap-3 py-2.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.src} alt="" loading="lazy" className="size-14 shrink-0 rounded object-cover" />
+              <img src={p.thumb ?? p.src} alt="" loading="lazy" className="size-14 shrink-0 rounded object-cover" />
               <div>
                 <p className="font-semibold">{p.alt}</p>
                 <p className="text-tinta-suave">

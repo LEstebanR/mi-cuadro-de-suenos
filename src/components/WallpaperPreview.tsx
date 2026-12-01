@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { resolvePlace } from "@/lib/board";
-import { drawBoard, ensureFonts, type ImageState } from "@/lib/draw";
+import { drawBoard, ensureFonts, fontsOf, type ImageState } from "@/lib/draw";
 import { CANVAS_SIZES, type Board, type Format, type Photo } from "@/lib/types";
 
 interface Props {
@@ -28,7 +28,7 @@ export default function WallpaperPreview({ open, board, format, photos, images, 
     if (!open && d?.open) d.close();
     if (!open) return;
     let alive = true;
-    ensureFonts().then(() => {
+    ensureFonts(fontsOf(board)).then(() => {
       const ctx = canvasRef.current?.getContext("2d");
       if (!alive || !ctx) return;
       // mismo dibujo que el PNG: sin selección ni guías

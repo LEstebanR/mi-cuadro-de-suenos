@@ -17,6 +17,8 @@ export interface Photo {
   id: string;
   /** Ruta del catálogo (/photos/…) o blob: de una foto propia. Siempre mismo origen. */
   src: string;
+  /** miniatura liviana para listas y selector (si falta, se usa src) */
+  thumb?: string;
   width: number;
   height: number;
   alt: string;

@@ -424,9 +424,25 @@ function drawPaperPhoto(
   ctx.restore();
 }
 
+/* ---------- caché de tarjetas ----------
+ * Cada tarjeta (papel, foto, silueta y etiqueta) se pinta una vez en un lienzo aparte; en cada
+ * cuadro solo se recoloca y gira. Arrastrar deja de redibujar bordes, sombras y textos.
+ * La vista previa y el PNG usan este mismo camino, así que siempre coinciden. */
+const cardCache = new Map<string, HTMLCanvasElement>();
+const CARD_CACHE_MAX = 48;
+
+function cardKey(el: BoardElement & { kind: "goal" | "photo" }, w: number, h: number, k: number, img: ImageState | undefined, labelFont: FontId): string {
+  const imgState = img instanceof HTMLImageElement ? img.src : String(img);
+  const c = el.cutout && el.cutout.photoId === el.photoId ? `${el.cutout.bits.length}:${el.cutout.bbox.join(",")}` : "";
+  const cr = el.crop && el.crop.photoId === el.photoId ? `${el.crop.x.toFixed(4)},${el.crop.y.toFixed(4)},${el.crop.zoom.toFixed(3)}` : "";
+  const label = el.kind === "goal" ? `${el.text}|${el.showLabel}` : (el.text ?? "");
+  // si la fuente aún no cargó, la etiqueta se vuelve a pintar cuando llegue
+  const fontReady = typeof document !== "undefined" && document.fonts ? document.fonts.check(cssFont(labelFont, 20)) : true;
+  return [el.seed, w.toFixed(1), h.toFixed(1), k, el.photoId, imgState, c, cr, label, labelFont, el.color, el.plain, fontReady].join("|");
+}
+
 /** Tarjeta de foto como recorte de revista: papel, foto y (si es meta) etiqueta con el texto. */
 function drawCard(ctx: CanvasRenderingContext2D, el: BoardElement & { kind: "goal" | "photo" }, place: Place, W: number, H: number, opts: DrawOptions): HitBox {
-  const rnd = mulberry32(el.seed);
   const k = Math.min(W, H) / 1080;
   const photo = el.photoId ? opts.photos.get(el.photoId) : undefined;
   const img = photo ? opts.images.get(photo.id) : undefined;
@@ -436,11 +452,45 @@ function drawCard(ctx: CanvasRenderingContext2D, el: BoardElement & { kind: "goa
   const h = sticker ? w * (sticker.height / sticker.width) : w * place.aspect;
   const cx = place.x * W, cy = place.y * H, rot = (place.rot * Math.PI) / 180;
   const margin = sticker ? Math.max(4, w * 0.02) : Math.max(6, w * 0.035);
+  const labelFont = el.font ?? "anton";
+
+  const key = cardKey(el, w, h, k, img, labelFont);
+  let bitmap = cardCache.get(key);
+  if (bitmap) {
+    cardCache.delete(key); // se mueve al final (más reciente)
+  } else {
+    const pad = Math.ceil(44 * k + w * 0.06); // espacio para sombras y etiquetas que sobresalen
+    bitmap = document.createElement("canvas");
+    bitmap.width = Math.ceil(w + pad * 2);
+    bitmap.height = Math.ceil(h + pad * 2);
+    const c = bitmap.getContext("2d")!;
+    c.translate(bitmap.width / 2, bitmap.height / 2);
+    paintCard(c, el, w, h, margin, k, img, sticker, labelFont);
+    while (cardCache.size >= CARD_CACHE_MAX) cardCache.delete(cardCache.keys().next().value!);
+  }
+  cardCache.set(key, bitmap);
 
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(rot);
+  ctx.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
+  ctx.restore();
+  return { id: el.id, cx, cy, w, h, rot };
+}
 
+/** Pinta la tarjeta centrada en el origen (sin posición ni giro). */
+function paintCard(
+  ctx: CanvasRenderingContext2D,
+  el: BoardElement & { kind: "goal" | "photo" },
+  w: number,
+  h: number,
+  margin: number,
+  k: number,
+  img: ImageState | undefined,
+  sticker: HTMLCanvasElement | null,
+  labelFont: FontId,
+) {
+  const rnd = mulberry32(el.seed);
   if (sticker) {
     ctx.save();
     ctx.shadowColor = "rgba(45,28,10,0.42)";
@@ -458,7 +508,6 @@ function drawCard(ctx: CanvasRenderingContext2D, el: BoardElement & { kind: "goa
   // etiqueta: la de un propósito (se puede ocultar, salvo si la foto falló) o el texto opcional de una foto
   const labelText = (el.kind === "goal" ? el.text : (el.text ?? "")).trim();
   const labelVisible = el.kind === "goal" ? el.showLabel !== false || !(img instanceof HTMLImageElement) : labelText.length > 0;
-  const labelFont = el.font ?? "anton";
   if (labelVisible && labelText) {
     const color = colorOf(el.color ?? "papel");
     const maxW = w * 0.86;
@@ -492,8 +541,6 @@ function drawCard(ctx: CanvasRenderingContext2D, el: BoardElement & { kind: "goa
     ctx.restore();
   }
 
-  ctx.restore();
-  return { id: el.id, cx, cy, w, h, rot };
 }
 
 /** Letras sin fondo: el color elegido con una sombra suave para que se lean sobre fotos y papel. */
@@ -643,8 +690,18 @@ export function hitTest(boxes: HitBox[], x: number, y: number): string | null {
 
 /* ---------- carga de recursos ---------- */
 
-export async function ensureFonts(): Promise<void> {
+/** Fuentes que usa un cuadro (las demás solo se descargan si alguien las elige). */
+export function fontsOf(board: Board): FontId[] {
+  const ids = new Set<FontId>();
+  for (const e of board.elements) {
+    if (e.kind === "text") ids.add(e.font);
+    else if (e.kind === "goal" || (e.text ?? "").trim()) ids.add(e.font ?? "anton");
+  }
+  return [...ids];
+}
+
+/** Carga solo las fuentes pedidas (por defecto, todas). */
+export async function ensureFonts(ids: FontId[] = FONTS.map((f) => f.id)): Promise<void> {
   if (typeof document === "undefined" || !document.fonts) return;
-  await Promise.all(FONTS.map((f) => document.fonts.load(cssFont(f.id, 40), "Añé2027").catch(() => undefined)));
-  await document.fonts.ready;
+  await Promise.all(ids.map((id) => document.fonts.load(cssFont(id, 40), "Añé2027").catch(() => undefined)));
 }

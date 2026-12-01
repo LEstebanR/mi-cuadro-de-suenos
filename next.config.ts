@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
       { source: "/mediapipe/:path*", headers: cache },
       { source: "/models/:path*", headers: cache },
       { source: "/photos/:path*", headers: cache },
+      { source: "/thumbs/:path*", headers: cache },
     ];
   },
   turbopack: {

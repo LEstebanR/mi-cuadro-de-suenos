@@ -32,7 +32,7 @@ import { BUILTIN_PHOTOS } from "@/lib/catalog";
 import { deleteLocalPhoto, listLocalPhotos } from "@/lib/local-photos";
 import { preloadSegmenter } from "@/lib/segmenter";
 import { useHistory } from "@/lib/use-history";
-import { autoPlace, colorOf, drawBoard, ensureFonts, loosePlace, type ImageState } from "@/lib/draw";
+import { autoPlace, colorOf, drawBoard, ensureFonts, fontsOf, loosePlace, type ImageState } from "@/lib/draw";
 import { nextAlternative, pickPhoto } from "@/lib/match";
 import {
   BACKGROUNDS,
@@ -168,9 +168,11 @@ export default function DreamBoardApp() {
     neededIds.forEach((id) => void loadImage(id));
   }, [neededIds.join("|"), loadImage]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const usedFonts = fontsOf(shownBoard).sort().join(",");
   useEffect(() => {
-    ensureFonts().then(() => setRenderKey((k) => k + 1));
-  }, []);
+    // solo las fuentes que usa el cuadro; si se elige otra, se carga en ese momento
+    ensureFonts(usedFonts.split(",").filter(Boolean) as FontId[]).then(() => setRenderKey((k) => k + 1));
+  }, [usedFonts]);
 
   // al elegir una foto, el recortador se prepara en segundo plano (solo la primera vez)
   const selectedHasPhoto = selected !== null && selected.kind !== "text" && Boolean(selected.photoId);
@@ -380,7 +382,7 @@ export default function DreamBoardApp() {
 
   /** El PNG final: mismo dibujo que la vista previa, sin selección ni guías. */
   const renderPng = async (): Promise<Blob> => {
-    await ensureFonts();
+    await ensureFonts(fontsOf(board));
     await Promise.all(neededIds.map(loadImage));
     const { w, h } = CANVAS_SIZES[format];
     const canvas = document.createElement("canvas");
@@ -693,7 +695,7 @@ export default function DreamBoardApp() {
                         >
                           {thumb && (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={thumb.src} alt="" className="h-full w-full object-cover" />
+                            <img src={thumb.thumb ?? thumb.src} alt="" className="h-full w-full object-cover" />
                           )}
                           <span className="absolute inset-0 grid place-items-center bg-tinta/55 text-papel opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                             <RefreshIcon />

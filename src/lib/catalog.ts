@@ -2,7 +2,7 @@
 // Generado a partir de la selección manual; las imágenes están en public/photos.
 import type { Photo } from "./types";
 
-export const BUILTIN_PHOTOS: Photo[] = [
+const RAW: Photo[] = [
   {
     "id": "correr-parque",
     "src": "/photos/correr-parque.jpg",
@@ -2162,3 +2162,6 @@ export const BUILTIN_PHOTOS: Photo[] = [
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
   }
 ];
+
+/** Fotos del catálogo con su miniatura (public/thumbs, generada con scripts/make-thumbs.ts). */
+export const BUILTIN_PHOTOS: Photo[] = RAW.map((p) => ({ ...p, thumb: `/thumbs/${p.id}.webp` }));

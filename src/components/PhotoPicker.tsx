@@ -117,7 +117,7 @@ export default function PhotoPicker({ open, title, photos, usedIds, onPick, onAd
                         className="group relative block aspect-[4/3] w-full overflow-hidden rounded-lg bg-kraft ring-tomate hover:ring-3"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.src} alt={p.alt} loading="lazy" className="h-full w-full object-cover" />
+                        <img src={p.thumb ?? p.src} alt={p.alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                         {usedIds.has(p.id) && (
                           <span className="absolute top-1.5 left-1.5 rounded-full bg-tinta/85 px-2 py-0.5 text-xs text-papel">En tu cuadro</span>
                         )}
