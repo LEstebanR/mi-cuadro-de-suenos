@@ -63,6 +63,8 @@ export default function DreamBoardApp() {
   const [newGoal, setNewGoal] = useState("");
 
   const format = board.format;
+  /** En escritorio, el formato horizontal pone propósitos y edición en una sola columna a la derecha. */
+  const wide = format === "horizontal";
   const goals = goalsOf(board);
   const hasGoals = goals.length > 0;
   const selected = board.elements.find((e) => e.id === selectedId) ?? null;
@@ -333,9 +335,15 @@ export default function DreamBoardApp() {
         </h1>
       </header>
 
-      <main className="grid flex-1 gap-5 lg:min-h-0 lg:grid-cols-[minmax(270px,340px)_1fr] lg:items-start">
+      <main
+        className={`grid flex-1 gap-5 lg:min-h-0 lg:items-start ${
+          wide ? "lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-[auto_auto_minmax(0,1fr)] lg:gap-x-5 lg:gap-y-3" : "lg:grid-cols-[minmax(270px,340px)_1fr]"
+        }`}
+      >
         {/* ---- propósitos ---- */}
-        <section aria-labelledby="goals-title" className={`rounded-2xl border border-linea bg-papel p-4 sm:p-5 lg:order-none lg:max-h-full lg:overflow-y-auto ${hasGoals ? "order-2" : ""}`}>
+        <section aria-labelledby="goals-title" className={`rounded-2xl border border-linea bg-papel p-4 sm:p-5 lg:order-none lg:overflow-y-auto ${hasGoals ? "order-2" : ""} ${
+            wide ? "lg:col-start-2 lg:row-start-2 lg:max-h-[42dvh]" : "lg:max-h-full"
+          }`}>
           <h2 id="goals-title" className="font-display text-xl font-bold">
             {hasGoals ? "Tus propósitos" : "¿Qué quieres lograr en 2027?"}
           </h2>
@@ -465,8 +473,8 @@ export default function DreamBoardApp() {
         </section>
 
         {/* ---- lienzo ---- */}
-        <section aria-label="Tu cuadro" className={`flex min-w-0 flex-col gap-3 lg:order-none ${hasGoals ? "order-1" : ""}`}>
-          <div className="order-1 flex w-full flex-wrap items-center gap-2 lg:order-none">
+        <section aria-label="Tu cuadro" className={`flex min-w-0 flex-col gap-3 lg:order-none ${hasGoals ? "order-1" : ""} ${wide ? "lg:contents" : ""}`}>
+          <div className={`order-1 flex w-full flex-wrap items-center gap-2 lg:order-none ${wide ? "lg:col-span-2 lg:row-start-1" : ""}`}>
             <div role="radiogroup" aria-label="Formato" className="flex rounded-full border border-linea bg-papel p-1">
               {(
                 [
@@ -523,8 +531,8 @@ export default function DreamBoardApp() {
             </button>
           </div>
 
-          <div className="contents lg:flex lg:flex-row lg:items-start lg:justify-center lg:gap-4">
-            <div className="order-2 flex w-full min-w-0 flex-1 justify-center lg:order-none">
+          <div className={wide ? "contents" : "contents lg:flex lg:flex-row lg:items-start lg:justify-center lg:gap-4"}>
+            <div className={`order-2 flex w-full min-w-0 flex-1 justify-center lg:order-none ${wide ? "lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:items-start" : ""}`}>
             <BoardCanvas
               board={board}
               format={format}
@@ -541,6 +549,7 @@ export default function DreamBoardApp() {
 
             <ElementPanel
               el={selected}
+              wide={wide}
               onDone={() => setSelectedId(null)}
               onChangePhoto={changePhoto}
               onChoosePhoto={(id) => setPicker({ mode: "replace", id })}
@@ -557,7 +566,7 @@ export default function DreamBoardApp() {
           </div>
 
           {message && (
-            <p role="status" className="order-4 self-center rounded-full bg-tinta px-4 py-2 text-sm text-papel lg:order-none">
+            <p role="status" className={`order-4 self-center rounded-full bg-tinta px-4 py-2 text-sm text-papel lg:order-none ${wide ? "lg:fixed lg:bottom-20 lg:left-1/2 lg:-translate-x-1/2" : ""}`}>
               {message}
             </p>
           )}
@@ -597,6 +606,7 @@ export default function DreamBoardApp() {
 
 interface PanelProps {
   el: BoardElement | null;
+  wide: boolean;
   onDone: () => void;
   onChangePhoto: (id: string) => void;
   onChoosePhoto: (id: string) => void;
@@ -611,9 +621,10 @@ interface PanelProps {
   onTogglePlain: (id: string) => void;
 }
 
-function ElementPanel({ el, onDone, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText, onToggleLabel, onCutout, onTogglePlain }: PanelProps) {
-  const shell =
-    "order-3 w-full rounded-2xl border border-linea bg-papel p-4 lg:order-none lg:max-h-[calc(100dvh-190px)] lg:w-72 lg:shrink-0 lg:overflow-y-auto";
+function ElementPanel({ el, wide, onDone, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText, onToggleLabel, onCutout, onTogglePlain }: PanelProps) {
+  const shell = `order-3 w-full rounded-2xl border border-linea bg-papel p-4 lg:order-none lg:overflow-y-auto ${
+    wide ? "lg:col-start-2 lg:row-start-3 lg:max-h-full lg:self-stretch" : "lg:max-h-[calc(100dvh-190px)] lg:w-72 lg:shrink-0"
+  }`;
   if (!el) {
     return (
       <aside className={shell} aria-label="Ayuda">
