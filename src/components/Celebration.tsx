@@ -48,6 +48,17 @@ export default function Celebration({ open, onClose }: { open: boolean; onClose:
           background: "radial-gradient(120% 90% at 50% 0%, #e8d6b5 0%, #d9c5a3 55%, #c9b18a 100%)",
         }}
       >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Cerrar"
+          title="Cerrar"
+          className="absolute top-3 right-3 z-10 grid size-10 place-items-center rounded-full bg-papel/85 text-tinta shadow-sm transition-colors hover:bg-papel"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
         <div aria-hidden className="pointer-events-none absolute inset-0">
           {CONFETTI.map((c, i) => (
             <span
