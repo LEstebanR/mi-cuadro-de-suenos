@@ -5,8 +5,28 @@ import { encodeCutout, MASK_MAX_SIDE } from "./cutout";
 import type { Cutout } from "./types";
 
 let segmenterPromise: Promise<InteractiveSegmenterLegacy> | null = null;
+let logFilterInstalled = false;
+
+/**
+ * El runtime de MediaPipe escribe sus mensajes informativos («INFO: Created TensorFlow Lite
+ * XNNPACK delegate…», «W0000 …») con console.error, y el overlay de Next los muestra como
+ * errores. Se filtran solo esos mensajes; cualquier otro error sigue saliendo igual.
+ */
+function quietMediapipeLogs() {
+  if (logFilterInstalled) return;
+  logFilterInstalled = true;
+  const noise = /^(INFO:|[IW]\d{4} |Graph successfully started running|.*XNNPACK delegate)/;
+  for (const level of ["error", "warn"] as const) {
+    const original = console[level].bind(console);
+    console[level] = (...args: unknown[]) => {
+      if (typeof args[0] === "string" && noise.test(args[0])) return;
+      original(...args);
+    };
+  }
+}
 
 export function loadSegmenter(): Promise<InteractiveSegmenterLegacy> {
+  quietMediapipeLogs();
   if (!segmenterPromise) {
     segmenterPromise = (async () => {
       const { FilesetResolver, InteractiveSegmenterLegacy } = await import("@mediapipe/tasks-vision");
