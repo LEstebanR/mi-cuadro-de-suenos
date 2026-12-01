@@ -462,7 +462,7 @@ export default function DreamBoardApp() {
 
         {/* ---- lienzo ---- */}
         <section aria-label="Tu cuadro" className={`flex min-w-0 flex-col gap-3 lg:order-none ${hasGoals ? "order-1" : ""}`}>
-          <div className="order-2 flex w-full flex-wrap items-center gap-2 lg:order-none">
+          <div className="order-1 flex w-full flex-wrap items-center gap-2 lg:order-none">
             <div role="radiogroup" aria-label="Formato" className="flex rounded-full border border-linea bg-papel p-1">
               {(
                 [
@@ -520,7 +520,7 @@ export default function DreamBoardApp() {
           </div>
 
           <div className="contents lg:flex lg:flex-row lg:items-start lg:justify-center lg:gap-4">
-            <div className="order-1 flex w-full min-w-0 flex-1 justify-center lg:order-none">
+            <div className="order-2 flex w-full min-w-0 flex-1 justify-center lg:order-none">
             <BoardCanvas
               board={board}
               format={format}
