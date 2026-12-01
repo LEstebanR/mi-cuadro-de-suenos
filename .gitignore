@@ -40,8 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# fotos subidas por usuarios (modo disco)
-/data
 
 # runtime de MediaPipe (se copia desde node_modules en dev/build)
 /public/mediapipe

@@ -167,7 +167,6 @@ export const BUILTIN_PHOTOS: Photo[] = [
       "mar",
       "caribe",
       "isla",
-      "vacaciones",
       "tropical",
       "costa",
       "conocer el mar",
@@ -216,7 +215,8 @@ export const BUILTIN_PHOTOS: Photo[] = [
       "viajes"
     ],
     "tags": [
-      "viajar",
+      "viajar mas",
+      "viajar por el mundo",
       "viaje",
       "avion",
       "volar",
@@ -226,9 +226,6 @@ export const BUILTIN_PHOTOS: Photo[] = [
       "pais",
       "paises",
       "extranjero",
-      "europa",
-      "asia",
-      "japon",
       "pasaporte"
     ],
     "author": "U.S. Department of Agriculture",
@@ -278,14 +275,10 @@ export const BUILTIN_PHOTOS: Photo[] = [
       "visitar",
       "escapada",
       "fin de semana",
-      "paris",
       "lisboa",
-      "roma",
-      "madrid",
-      "nueva york",
-      "buenos aires",
-      "ciudad de mexico",
-      "cartagena"
+      "portugal",
+      "oporto",
+      "tranvia"
     ],
     "author": "Jakub Hałun",
     "source": "https://commons.wikimedia.org/wiki/File:Tram_of_line_28E_on_Rua_Augusto_Rosa_in_Lisbon,_20250603_2011_9033.jpg",
@@ -1075,6 +1068,645 @@ export const BUILTIN_PHOTOS: Photo[] = [
     "tags": [],
     "author": "Basile Morin",
     "source": "https://commons.wikimedia.org/wiki/File:Water_reflection_of_a_green_island_at_sunrise_with_blue_sky_and_pirogue_in_Don_Det_Laos.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "paris",
+    "src": "/photos/paris.jpg",
+    "width": 1100,
+    "height": 733,
+    "alt": "Torre Eiffel entre árboles en flor, París",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "paris",
+      "francia",
+      "torre eiffel",
+      "europa",
+      "conocer paris",
+      "viajar a paris",
+      "viaje a europa"
+    ],
+    "author": "Jorge Royan",
+    "source": "https://commons.wikimedia.org/wiki/File:Paris_-_The_Eiffel_Tower_in_spring_-_2307.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+    "id": "nueva-york",
+    "src": "/photos/nueva-york.jpg",
+    "width": 1100,
+    "height": 367,
+    "alt": "Puente de Brooklyn y rascacielos de Manhattan, Nueva York",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "nueva york",
+      "new york",
+      "nyc",
+      "manhattan",
+      "estados unidos",
+      "usa",
+      "eeuu",
+      "brooklyn"
+    ],
+    "author": "Christian David",
+    "source": "https://commons.wikimedia.org/wiki/File:Brooklyn_Bridge_and_the_Lower_Manhattan_skyline_from_Pebble_Beach,_New_York.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "roma",
+    "src": "/photos/roma.jpg",
+    "width": 1100,
+    "height": 645,
+    "alt": "El Coliseo iluminado al anochecer, Roma",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "roma",
+      "italia",
+      "coliseo",
+      "venecia",
+      "florencia",
+      "milan"
+    ],
+    "author": "Diliff",
+    "source": "https://commons.wikimedia.org/wiki/File:Colosseum_in_Rome,_Italy_-_April_2007.jpg",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5"
+  },
+  {
+    "id": "barcelona",
+    "src": "/photos/barcelona.jpg",
+    "width": 825,
+    "height": 1100,
+    "alt": "Fachada de la Sagrada Familia, Barcelona",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "barcelona",
+      "sagrada familia",
+      "cataluna",
+      "gaudi"
+    ],
+    "author": "Bernard Gagnon",
+    "source": "https://commons.wikimedia.org/wiki/File:Sagrada_Familia_03.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+    "id": "madrid",
+    "src": "/photos/madrid.jpg",
+    "width": 1100,
+    "height": 825,
+    "alt": "Plaza Mayor de Madrid con la estatua ecuestre",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "madrid",
+      "espana",
+      "plaza mayor",
+      "sevilla",
+      "granada"
+    ],
+    "author": "Carlos Delgado",
+    "source": "https://commons.wikimedia.org/wiki/File:Plaza_Mayor_de_Madrid_-_01.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+    "id": "londres",
+    "src": "/photos/londres.jpg",
+    "width": 1100,
+    "height": 733,
+    "alt": "Tower Bridge sobre el río Támesis, Londres",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "londres",
+      "london",
+      "inglaterra",
+      "reino unido",
+      "escocia"
+    ],
+    "author": "Diego Delso",
+    "source": "https://commons.wikimedia.org/wiki/File:Puente_de_la_Torre,_Londres,_Inglaterra,_2014-08-11,_DD_092.JPG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "machu-picchu",
+    "src": "/photos/machu-picchu.jpg",
+    "width": 1100,
+    "height": 731,
+    "alt": "Ruinas de Machu Picchu con el Huayna Picchu al fondo",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "machu picchu",
+      "peru",
+      "cusco",
+      "cuzco",
+      "camino inca",
+      "lima"
+    ],
+    "author": "Diego Delso",
+    "source": "https://commons.wikimedia.org/wiki/File:Machu_Picchu,_Per%C3%BA,_2015-07-30,_DD_47.JPG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "tulum",
+    "src": "/photos/tulum.jpg",
+    "width": 1100,
+    "height": 620,
+    "alt": "Ruinas mayas sobre el mar turquesa en Tulum",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "cancun",
+      "tulum",
+      "riviera maya",
+      "playa del carmen",
+      "mexico",
+      "caribe mexicano",
+      "punta cana",
+      "republica dominicana",
+      "san andres"
+    ],
+    "author": "Martin Falbisoner",
+    "source": "https://commons.wikimedia.org/wiki/File:Tulum_-_God_of_the_Winds_Temple_03.JPG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "cartagena",
+    "src": "/photos/cartagena.jpg",
+    "width": 862,
+    "height": 1100,
+    "alt": "Calle colonial con balcones de madera en Cartagena de Indias",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "cartagena",
+      "colombia",
+      "ciudad amurallada",
+      "santa marta",
+      "medellin",
+      "bogota"
+    ],
+    "author": "User: (WT-shared) CONOCER at wts wikivoyage",
+    "source": "https://commons.wikimedia.org/wiki/File:Cartagena_de_Indias_2.jpg",
+    "license": "Public domain",
+    "licenseUrl": null
+  },
+  {
+    "id": "buenos-aires",
+    "src": "/photos/buenos-aires.jpg",
+    "width": 1100,
+    "height": 650,
+    "alt": "El Obelisco y la avenida 9 de Julio, Buenos Aires",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "buenos aires",
+      "argentina",
+      "obelisco",
+      "mendoza",
+      "bariloche"
+    ],
+    "author": "Dpalma01",
+    "source": "https://commons.wikimedia.org/wiki/File:Obelisco_de_Buenos_Aires_at_sunset.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "ciudad-de-mexico",
+    "src": "/photos/ciudad-de-mexico.jpg",
+    "width": 1100,
+    "height": 770,
+    "alt": "Palacio de Bellas Artes al atardecer, Ciudad de México",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "ciudad de mexico",
+      "cdmx",
+      "mexico df",
+      "guadalajara",
+      "oaxaca",
+      "bellas artes"
+    ],
+    "author": "Daniel Case",
+    "source": "https://commons.wikimedia.org/wiki/File:Front_view_of_Palacio_de_Bellas_Artes_at_night.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+    "id": "japon",
+    "src": "/photos/japon.jpg",
+    "width": 1100,
+    "height": 733,
+    "alt": "Monte Fuji nevado con un tren bala, Japón",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "japon",
+      "tokio",
+      "tokyo",
+      "kioto",
+      "fuji",
+      "asia",
+      "corea",
+      "seul"
+    ],
+    "author": "MaedaAkihiko",
+    "source": "https://commons.wikimedia.org/wiki/File:Series-N700a-Mt.Fuji.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "rio-de-janeiro",
+    "src": "/photos/rio-de-janeiro.jpg",
+    "width": 1100,
+    "height": 431,
+    "alt": "Bahía de Río de Janeiro con el Pan de Azúcar",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "rio de janeiro",
+      "rio",
+      "brasil",
+      "copacabana",
+      "sao paulo"
+    ],
+    "author": "Rjcastillo",
+    "source": "https://commons.wikimedia.org/wiki/File:Vista_panor%C3%A1mica_R%C3%ADo_de_Janeiro_y_Pan_de_Az%C3%BAcar_A74248720241123.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  {
+    "id": "santorini",
+    "src": "/photos/santorini.jpg",
+    "width": 1100,
+    "height": 733,
+    "alt": "Iglesias de cúpulas azules sobre el mar, Santorini",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "santorini",
+      "grecia",
+      "islas griegas",
+      "atenas",
+      "mykonos",
+      "croacia"
+    ],
+    "author": "Giles Laurent",
+    "source": "https://commons.wikimedia.org/wiki/File:1000_Three_domes_of_Oia_in_Santorini_Photo_by_Giles_Laurent.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "patagonia",
+    "src": "/photos/patagonia.jpg",
+    "width": 1100,
+    "height": 733,
+    "alt": "Torres del Paine sobre una laguna turquesa, Patagonia",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "patagonia",
+      "torres del paine",
+      "chile",
+      "glaciar",
+      "ushuaia",
+      "el calafate",
+      "santiago de chile"
+    ],
+    "author": "Thomas Fuhrmann",
+    "source": "https://commons.wikimedia.org/wiki/File:Towers_of_Paine_-_Torres_del_Paine_National_Park_13.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "egipto",
+    "src": "/photos/egipto.jpg",
+    "width": 1100,
+    "height": 731,
+    "alt": "Pirámides de Guiza en el desierto, Egipto",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "egipto",
+      "piramides",
+      "el cairo",
+      "desierto",
+      "marruecos",
+      "dubai"
+    ],
+    "author": "Ricardo Liberato",
+    "source": "https://commons.wikimedia.org/wiki/File:All_Gizah_Pyramids.jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  {
+    "id": "islandia",
+    "src": "/photos/islandia.jpg",
+    "width": 1100,
+    "height": 733,
+    "alt": "Aurora boreal sobre una iglesia en Islandia",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "islandia",
+      "aurora boreal",
+      "auroras boreales",
+      "noruega",
+      "finlandia",
+      "laponia",
+      "canada",
+      "nieve"
+    ],
+    "author": "AstroAnthony",
+    "source": "https://commons.wikimedia.org/wiki/File:Church_of_light.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  {
+    "id": "tenis",
+    "src": "/photos/tenis.jpg",
+    "width": 825,
+    "height": 1100,
+    "alt": "Jugador sacando en una cancha de tenis de césped",
+    "categories": [
+      "deporte"
+    ],
+    "tags": [
+      "tenis",
+      "raqueta",
+      "padel",
+      "jugar tenis",
+      "squash"
+    ],
+    "author": "Spiralz",
+    "source": "https://commons.wikimedia.org/wiki/File:Tim_Henman_Wimbledon_2005_1.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+    "id": "boxeo",
+    "src": "/photos/boxeo.jpg",
+    "width": 1100,
+    "height": 733,
+    "alt": "Guantes de boxeo colgados de las cuerdas de un ring",
+    "categories": [
+      "deporte"
+    ],
+    "tags": [
+      "boxeo",
+      "boxear",
+      "artes marciales",
+      "kickboxing",
+      "karate",
+      "taekwondo",
+      "defensa personal",
+      "muay thai"
+    ],
+    "author": "Danielaarceo123",
+    "source": "https://commons.wikimedia.org/wiki/File:Lace_Up_Boxing_Gloves.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "escalada",
+    "src": "/photos/escalada.jpg",
+    "width": 655,
+    "height": 1100,
+    "alt": "Escaladora subiendo una pared de roca",
+    "categories": [
+      "deporte"
+    ],
+    "tags": [
+      "escalar",
+      "escalada",
+      "boulder",
+      "rappel",
+      "montanismo",
+      "aventura extrema"
+    ],
+    "author": "kallerna",
+    "source": "https://commons.wikimedia.org/wiki/File:Rock_climber_Phra_Nang_1.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+    "id": "botas",
+    "src": "/photos/botas.jpg",
+    "width": 1100,
+    "height": 825,
+    "alt": "Botas de montaña sobre un fondo blanco",
+    "categories": [
+      "deporte"
+    ],
+    "tags": [
+      "senderismo",
+      "caminata",
+      "hacer senderismo",
+      "volcan",
+      "cumbre",
+      "subir montana",
+      "pasos",
+      "10000 pasos"
+    ],
+    "author": "Jjanhone",
+    "source": "https://commons.wikimedia.org/wiki/File:Arcteryx_Acrux_Trail_women_trekking_boots.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "tarjeta",
+    "src": "/photos/tarjeta.jpg",
+    "width": 1100,
+    "height": 619,
+    "alt": "Tarjeta de crédito sobre una superficie de tela",
+    "categories": [
+      "finanzas"
+    ],
+    "tags": [
+      "tarjeta",
+      "tarjeta de credito",
+      "credito",
+      "banco",
+      "cuenta de ahorros",
+      "pagar deudas",
+      "historial crediticio",
+      "score"
+    ],
+    "author": "Donald Trung Quoc Don (Chữ Hán: 徵國單) - Wikimedia Commons - © CC BY-SA 4.0 International.(Want to use this image?)Original publication 📤: --Donald Trung 『徵國單』 (No Fake News 💬) (WikiProject Numismatics 💴) (Articles 📚) 20:22, 26 May 2023 (UTC)",
+    "source": "https://commons.wikimedia.org/wiki/File:Viva_Wallet_bank_card,_Hillegersberg,_Rotterdam_(2023)_02.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "camara",
+    "src": "/photos/camara.jpg",
+    "width": 1100,
+    "height": 942,
+    "alt": "Cámara fotográfica analógica de frente",
+    "categories": [
+      "aprendizaje"
+    ],
+    "tags": [
+      "fotografia",
+      "foto",
+      "fotos",
+      "camara",
+      "fotografo",
+      "video",
+      "filmar",
+      "editar video",
+      "creador de contenido"
+    ],
+    "author": "Dmitry Makeev",
+    "source": "https://commons.wikimedia.org/wiki/File:Camera_Zenit_11.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "ajedrez",
+    "src": "/photos/ajedrez.jpg",
+    "width": 1100,
+    "height": 722,
+    "alt": "Tablero de ajedrez con las piezas en posición inicial",
+    "categories": [
+      "aprendizaje"
+    ],
+    "tags": [
+      "ajedrez",
+      "estrategia",
+      "juego de mesa",
+      "logica",
+      "matematicas",
+      "memoria"
+    ],
+    "author": "Wilfredor",
+    "source": "https://commons.wikimedia.org/wiki/File:Chess_game_Staunton_No._6_perfil_view_8.jpg",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  {
+    "id": "anillos",
+    "src": "/photos/anillos.jpg",
+    "width": 1100,
+    "height": 731,
+    "alt": "Manos colocando un anillo de compromiso",
+    "categories": [
+      "relaciones"
+    ],
+    "tags": [
+      "boda",
+      "casarme",
+      "casarnos",
+      "matrimonio",
+      "compromiso",
+      "anillo",
+      "pedida de mano",
+      "aniversario"
+    ],
+    "author": "Vivaystn",
+    "source": "https://commons.wikimedia.org/wiki/File:Wearing_of_engagement_ring.JPG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "bebe",
+    "src": "/photos/bebe.jpg",
+    "width": 1100,
+    "height": 733,
+    "alt": "Manos sosteniendo los pies de un bebé",
+    "categories": [
+      "relaciones"
+    ],
+    "tags": [
+      "bebe",
+      "ser mama",
+      "ser papa",
+      "embarazo",
+      "hijo",
+      "hija",
+      "maternidad",
+      "paternidad",
+      "familia nueva"
+    ],
+    "author": "Rene Asmussen",
+    "source": "https://commons.wikimedia.org/wiki/File:Baby-baby-feet-bed-325690.jpg",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  {
+    "id": "gato",
+    "src": "/photos/gato.jpg",
+    "width": 989,
+    "height": 1100,
+    "alt": "Gato atigrado mirando de frente",
+    "categories": [
+      "relaciones"
+    ],
+    "tags": [
+      "gato",
+      "gatito",
+      "michi",
+      "adoptar un gato",
+      "mascota"
+    ],
+    "author": "Юрий Д.К.",
+    "source": "https://commons.wikimedia.org/wiki/File:Cat_in_Efremov,_Russia1.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  {
+    "id": "moto",
+    "src": "/photos/moto.jpg",
+    "width": 1100,
+    "height": 662,
+    "alt": "Motocicleta roja y cromada",
+    "categories": [
+      "finanzas"
+    ],
+    "tags": [
+      "moto",
+      "motocicleta",
+      "comprar moto",
+      "carro",
+      "comprar carro",
+      "comprar un carro",
+      "auto",
+      "coche",
+      "vehiculo",
+      "licencia de conducir",
+      "aprender a manejar",
+      "manejar"
+    ],
+    "author": "Jacek Halicki",
+    "source": "https://commons.wikimedia.org/wiki/File:2016_Yamaha_XV1600_Wild_Star.jpg",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
   }

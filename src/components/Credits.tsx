@@ -11,8 +11,7 @@ export default function Credits({ open, photos, onClose }: { open: boolean; phot
     if (!open && d?.open) d.close();
   }, [open]);
 
-  const builtin = photos.filter((p) => !p.uploaded);
-  const community = photos.filter((p) => p.uploaded);
+  const builtin = photos.filter((p) => !p.local);
 
   return (
     <dialog ref={ref} onClose={onClose} aria-labelledby="credits-title" className="m-auto max-h-[88dvh] w-[min(96vw,720px)] max-w-none rounded-2xl bg-papel p-0 text-tinta shadow-2xl">
@@ -58,18 +57,6 @@ export default function Credits({ open, photos, onClose }: { open: boolean; phot
             </li>
           ))}
         </ul>
-        {community.length > 0 && (
-          <section>
-            <h3 className="mb-1 font-display text-lg font-bold">Fotos de la comunidad</h3>
-            <ul className="divide-y divide-linea">
-              {community.map((p) => (
-                <li key={p.id} className="py-2">
-                  <span className="font-semibold">{p.alt}</span> · <span className="text-tinta-suave">{p.author}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
       </div>
     </dialog>
   );

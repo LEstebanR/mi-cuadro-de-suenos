@@ -49,17 +49,6 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
   hogar: ["casa", "hogar", "apartamento", "mudarme", "decorar", "jardin", "cocina"],
 };
 
-const STOPWORDS = new Set(
-  "a al algo ante como con contra de del desde donde durante el ella en entre era es esa ese esta este esto hacia hasta la las le lo los mas me mi mis muy nos o otra otro para pero por que se sea ser si sin sobre su sus tan te tener tu un una uno unos y ya yo 2026 2027 año ano lograr quiero meta".split(
-    " ",
-  ),
-);
-
-/** Etiquetas derivadas de una descripción libre (para fotos subidas por usuarios). */
-export function tagsFromDescription(description: string): string[] {
-  return [...new Set(tokenize(description).filter((t) => t.length >= 4 && !STOPWORDS.has(t)))];
-}
-
 export function scorePhoto(photo: Photo, tokens: string[]): number {
   let score = 0;
   for (const tag of photo.tags) {

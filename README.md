@@ -21,16 +21,11 @@ bun test         # pruebas del selector de fotos
 
 ## Fotos
 
-- **Catálogo incluido** (`public/photos`, datos en `src/lib/catalog.ts`): 42 fotos de Wikimedia Commons, 4–6 por categoría más 3 paisajes neutros. Todas con licencia que permite uso y redistribución (dominio público, CC0, CC BY o CC BY-SA). Autor, fuente y licencia de cada una se muestran en «Créditos de las fotos» dentro de la app. Las licencias se tomaron de los metadatos de Commons; no se revisó cada archivo a mano.
-- **Fotos de la comunidad**: si nadie encuentra una foto adecuada, puede subir una con descripción, categorías y palabras clave. El navegador la comprime antes de enviarla (lado mayor ≤ 1600 px, WebP calidad 0,85, sin EXIF) y queda disponible al instante para todos.
+- **Catálogo incluido** (`public/photos`, datos en `src/lib/catalog.ts`): 70 fotos de Wikimedia Commons —entre ellas 17 destinos de viaje frecuentes (París, Nueva York, Roma, Machu Picchu, Cancún/Tulum, Cartagena, Buenos Aires, Japón…)— más 3 paisajes neutros. Todas con licencia que permite uso y redistribución (dominio público, CC0, CC BY o CC BY-SA). Autor, fuente y licencia de cada una están en «Créditos de las fotos» (pie de página). Las licencias se tomaron de los metadatos de Commons; no se revisó cada archivo a mano.
+- **Fotos propias**: con «+ Foto → Usar una foto mía» cualquiera puede usar una imagen de su dispositivo. Se comprime en el navegador (lado mayor ≤ 1600 px) y se guarda solo en ese navegador (IndexedDB). No se sube a ningún servidor ni la ven otras personas.
 
-### Dónde se guardan las subidas
+## Recorte de silueta
 
-| Entorno | Almacenamiento |
-| --- | --- |
-| Con `BLOB_READ_WRITE_TOKEN` (p. ej. Vercel con un Blob store conectado) | Vercel Blob (`uploads/`) |
-| Sin esa variable | Disco local: `./data/uploads` (o `UPLOADS_DIR`) |
+«Recortar silueta» separa el sujeto principal del fondo con un toque, usando MediaPipe MagicTouch (`@mediapipe/tasks-vision`, Apache-2.0). Corre en el navegador: el modelo (`public/models/magic_touch.tflite`, 6 MB) y el runtime WASM (copiado a `public/mediapipe` por `bun run dev`/`build`) se sirven desde la propia app y solo se descargan la primera vez que alguien recorta.
 
-En Vercel el disco no persiste: conecta un Blob store al proyecto para que las subidas se conserven. Las imágenes se sirven desde `/api/photos/[id]` (mismo origen) para que el lienzo se pueda exportar.
-
-Las subidas se publican sin moderación. Para quitar una, borra su `.json` y su imagen del almacenamiento.
+La app no tiene backend: es una página estática.

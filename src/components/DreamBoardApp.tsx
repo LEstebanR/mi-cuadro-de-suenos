@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BoardCanvas from "./BoardCanvas";
+import Celebration from "./Celebration";
 import Credits from "./Credits";
+import Footer from "./Footer";
 import CutoutDialog from "./CutoutDialog";
 import PhotoPicker from "./PhotoPicker";
 import {
@@ -22,6 +24,7 @@ import {
   usedPhotoIds,
 } from "@/lib/board";
 import { BUILTIN_PHOTOS } from "@/lib/catalog";
+import { deleteLocalPhoto, listLocalPhotos } from "@/lib/local-photos";
 import { autoPlace, colorOf, drawBoard, ensureFonts, loosePlace, type ImageState } from "@/lib/draw";
 import { nextAlternative, pickPhoto } from "@/lib/match";
 import {
@@ -46,11 +49,12 @@ type PickerTarget = { mode: "add" } | { mode: "replace"; id: string } | null;
 export default function DreamBoardApp() {
   const [board, setBoard] = useState<Board>(() => loadBoard() ?? emptyBoard());
   const [draft, setDraft] = useState("");
-  const [uploads, setUploads] = useState<Photo[]>([]);
+  const [localPhotos, setLocalPhotos] = useState<Photo[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [renderKey, setRenderKey] = useState(0);
   const [picker, setPicker] = useState<PickerTarget>(null);
   const [creditsOpen, setCreditsOpen] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);
   const [cutoutId, setCutoutId] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -66,18 +70,15 @@ export default function DreamBoardApp() {
     return e && e.kind !== "text" ? e : null;
   })();
 
-  /* ---------- catálogo (local + comunidad) ---------- */
+  /* ---------- catálogo + fotos propias (solo en este navegador) ---------- */
   useEffect(() => {
     let alive = true;
-    fetch("/api/photos")
-      .then((r) => (r.ok ? r.json() : { photos: [] }))
-      .then((d) => alive && setUploads(d.photos ?? []))
-      .catch(() => undefined);
+    listLocalPhotos().then((p) => alive && setLocalPhotos(p));
     return () => {
       alive = false;
     };
   }, []);
-  const photos = useMemo(() => [...BUILTIN_PHOTOS, ...uploads], [uploads]);
+  const photos = useMemo(() => [...BUILTIN_PHOTOS, ...localPhotos], [localPhotos]);
   const photoMap = useMemo(() => new Map(photos.map((p) => [p.id, p])), [photos]);
 
   /* ---------- carga de fotos y fuentes ---------- */
@@ -135,7 +136,7 @@ export default function DreamBoardApp() {
   const draftLines = parseLines(draft);
   const create = () => {
     if (draftLines.length === 0 || draftLines.length > MAX_GOALS) return;
-    setBoard((b) => createGoals(b, draftLines, photos));
+    setBoard((b) => createGoals(b, draftLines, BUILTIN_PHOTOS));
     setSelectedId(null);
   };
 
@@ -157,7 +158,7 @@ export default function DreamBoardApp() {
     setBoard((b) => {
       const el = b.elements.find((e) => e.id === id);
       if (!el || el.kind === "text") return b;
-      const alt = nextAlternative(el.kind === "goal" ? el.text : "", photos, el.photoId, usedPhotoIds(b, id));
+      const alt = nextAlternative(el.kind === "goal" ? el.text : "", BUILTIN_PHOTOS, el.photoId, usedPhotoIds(b, id));
       return alt ? updateElement(b, id, (e) => ({ ...e, photoId: alt.id, photoAuto: false }) as BoardElement) : b;
     });
 
@@ -165,7 +166,7 @@ export default function DreamBoardApp() {
     setBoard((b) => {
       const el = b.elements.find((e) => e.id === id);
       if (!el || el.kind !== "goal" || !el.photoAuto) return b;
-      const p = pickPhoto(el.text, photos, usedPhotoIds(b, id));
+      const p = pickPhoto(el.text, BUILTIN_PHOTOS, usedPhotoIds(b, id));
       return p && p.id !== el.photoId ? updateElement(b, id, (e) => ({ ...e, photoId: p.id }) as BoardElement) : b;
     });
 
@@ -175,7 +176,7 @@ export default function DreamBoardApp() {
     setBoard((b) => {
       const g = goalsOf(b);
       const seed = randomSeed();
-      const photo = pickPhoto(text, photos, usedPhotoIds(b));
+      const photo = pickPhoto(text, BUILTIN_PHOTOS, usedPhotoIds(b));
       const el: GoalElement = {
         kind: "goal",
         id: newId("meta"),
@@ -232,11 +233,25 @@ export default function DreamBoardApp() {
     setSelectedId(id);
   };
 
-  const onUploaded = (photo: Photo) => {
-    setUploads((u) => [...u, photo]);
+  const onLocalAdded = (photo: Photo) => {
+    setLocalPhotos((u) => [...u, photo]);
     // se aplica cuando el mapa de fotos ya la incluye
     setTimeout(() => applyPick(photo), 0);
-    flash("¡Foto subida! Ya está en el catálogo para todos.");
+  };
+
+  const onDeleteLocal = async (photo: Photo) => {
+    await deleteLocalPhoto(photo.id);
+    setLocalPhotos((u) => u.filter((p) => p.id !== photo.id));
+    // las piezas que la usaban vuelven a una foto del catálogo
+    setBoard((b) => {
+      let next = b;
+      for (const e of b.elements) {
+        if (e.kind === "text" || e.photoId !== photo.id) continue;
+        const alt = pickPhoto(e.kind === "goal" ? e.text : "", BUILTIN_PHOTOS, usedPhotoIds(next, e.id));
+        next = updateElement(next, e.id, (x) => ({ ...x, photoId: alt?.id ?? null, photoAuto: true }) as BoardElement);
+      }
+      return next;
+    });
   };
 
   const remove = (id: string) => {
@@ -286,6 +301,7 @@ export default function DreamBoardApp() {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
+      setCelebrate(true);
     } catch {
       flash("No se pudo crear el PNG. Inténtalo de nuevo.");
     } finally {
@@ -303,22 +319,18 @@ export default function DreamBoardApp() {
   /* ---------- interfaz ---------- */
   const btn = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors";
   const btnSoft = `${btn} border border-linea bg-papel hover:border-tinta-suave`;
-  const iconBtn = "inline-flex size-11 items-center justify-center rounded-full border border-linea bg-papel text-base hover:border-tinta-suave disabled:opacity-35";
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[1400px] flex-col px-3 pb-8 sm:px-6">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-1 py-4">
+    <div className="mx-auto flex min-h-dvh max-w-[1400px] flex-col px-3 pb-8 sm:px-6 lg:h-dvh lg:min-h-0 lg:overflow-hidden lg:pb-3">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-1 py-4 lg:py-3">
         <h1 className="font-display text-2xl font-black tracking-tight sm:text-3xl">
           Mi cuadro de sueños <span className="text-tomate">2027</span>
         </h1>
-        <button type="button" onClick={() => setCreditsOpen(true)} className="ml-auto text-sm font-semibold text-tinta-suave underline underline-offset-4 hover:text-tinta">
-          Créditos de las fotos
-        </button>
       </header>
 
-      <main className="grid flex-1 gap-5 lg:grid-cols-[minmax(270px,340px)_1fr] lg:items-start">
+      <main className="grid flex-1 gap-5 lg:min-h-0 lg:grid-cols-[minmax(270px,340px)_1fr] lg:items-start">
         {/* ---- propósitos ---- */}
-        <section aria-labelledby="goals-title" className={`rounded-2xl border border-linea bg-papel p-4 sm:p-5 lg:sticky lg:top-4 lg:order-none ${hasGoals ? "order-2" : ""}`}>
+        <section aria-labelledby="goals-title" className={`rounded-2xl border border-linea bg-papel p-4 sm:p-5 lg:order-none lg:max-h-full lg:overflow-y-auto ${hasGoals ? "order-2" : ""}`}>
           <h2 id="goals-title" className="font-display text-xl font-bold">
             {hasGoals ? "Tus propósitos" : "¿Qué quieres lograr en 2027?"}
           </h2>
@@ -352,13 +364,33 @@ export default function DreamBoardApp() {
             </div>
           ) : (
             <div className="mt-3 flex flex-col gap-3">
-              <ol className="flex flex-col gap-2.5">
-                {goals.map((g, i) => (
-                  <li key={g.id} className={`rounded-xl border p-2 ${selectedId === g.id ? "border-tomate bg-white" : "border-linea bg-white/60"}`}>
-                    <div className="flex items-center gap-2">
-                      <span aria-hidden className="w-5 shrink-0 text-center font-display font-bold text-tinta-suave">
-                        {i + 1}
-                      </span>
+              <ol className="flex flex-col gap-1.5">
+                {goals.map((g, i) => {
+                  const thumb = g.photoId ? photoMap.get(g.photoId) : undefined;
+                  const mini = "grid size-8 shrink-0 place-items-center rounded-full text-sm text-tinta-suave hover:bg-crema hover:text-tinta disabled:opacity-30 disabled:hover:bg-transparent";
+                  return (
+                    <li
+                      key={g.id}
+                      className={`flex items-center gap-1.5 rounded-xl border py-1 pr-1 pl-1 ${selectedId === g.id ? "border-tomate bg-white" : "border-linea bg-white/60"}`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedId(g.id);
+                          changePhoto(g.id);
+                        }}
+                        aria-label={`Cambiar foto del propósito ${i + 1}`}
+                        title="Cambiar foto"
+                        className="group relative size-10 shrink-0 overflow-hidden rounded-lg bg-kraft"
+                      >
+                        {thumb && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={thumb.src} alt="" className="h-full w-full object-cover" />
+                        )}
+                        <span className="absolute inset-0 grid place-items-center bg-tinta/55 text-papel opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                          <RefreshIcon />
+                        </span>
+                      </button>
                       <input
                         value={g.text}
                         aria-label={`Propósito ${i + 1}`}
@@ -367,26 +399,22 @@ export default function DreamBoardApp() {
                         onChange={(e) => patch(g.id, (el) => ({ ...el, text: e.target.value }) as BoardElement)}
                         onBlur={() => repickIfAuto(g.id)}
                         onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
-                        className="min-h-11 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 hover:border-linea focus:border-linea focus:bg-white"
+                        className="min-h-10 min-w-0 flex-1 truncate rounded-lg border border-transparent bg-transparent px-1.5 text-sm hover:border-linea focus:border-linea focus:bg-white"
                       />
-                      <button type="button" aria-label={`Quitar propósito ${i + 1}`} title="Quitar" className={`${iconBtn} size-10 shrink-0 border-transparent bg-transparent text-tinta-suave`} onClick={() => remove(g.id)}>
-                        ✕
-                      </button>
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 pl-7">
-                      <button type="button" className={btnSoft} onClick={() => { setSelectedId(g.id); changePhoto(g.id); }}>
-                        Cambiar foto
-                      </button>
-                      <button type="button" aria-label={`Subir propósito ${i + 1}`} className={iconBtn} disabled={i === 0} onClick={() => setBoard((b) => moveGoal(b, g.id, -1))}>
+                      <button type="button" aria-label={`Subir propósito ${i + 1}`} title="Subir" className={mini} disabled={i === 0} onClick={() => setBoard((b) => moveGoal(b, g.id, -1))}>
                         ↑
                       </button>
-                      <button type="button" aria-label={`Bajar propósito ${i + 1}`} className={iconBtn} disabled={i === goals.length - 1} onClick={() => setBoard((b) => moveGoal(b, g.id, 1))}>
+                      <button type="button" aria-label={`Bajar propósito ${i + 1}`} title="Bajar" className={mini} disabled={i === goals.length - 1} onClick={() => setBoard((b) => moveGoal(b, g.id, 1))}>
                         ↓
                       </button>
-                    </div>
-                  </li>
-                ))}
+                      <button type="button" aria-label={`Quitar propósito ${i + 1}`} title="Quitar" className={mini} onClick={() => remove(g.id)}>
+                        ✕
+                      </button>
+                    </li>
+                  );
+                })}
               </ol>
+              <p className="text-xs text-tinta-suave">Toca la miniatura para cambiar la foto.</p>
 
               {goals.length < MAX_GOALS && (
                 <form
@@ -531,13 +559,16 @@ export default function DreamBoardApp() {
         </section>
       </main>
 
+      <Footer onCredits={() => setCreditsOpen(true)} />
+
       <PhotoPicker
         open={picker !== null}
         title={picker?.mode === "replace" ? "Elegir otra foto" : "Agregar una foto"}
         photos={photos}
         usedIds={usedPhotoIds(board)}
         onPick={applyPick}
-        onUploaded={onUploaded}
+        onAdded={onLocalAdded}
+        onDeleteLocal={(p) => void onDeleteLocal(p)}
         onClose={() => setPicker(null)}
       />
       {cutoutEl && (
@@ -549,6 +580,7 @@ export default function DreamBoardApp() {
           onClose={() => setCutoutId(null)}
         />
       )}
+      <Celebration open={celebrate} onClose={() => setCelebrate(false)} />
       <Credits open={creditsOpen} photos={photos} onClose={() => setCreditsOpen(false)} />
     </div>
   );
@@ -575,7 +607,7 @@ interface PanelProps {
 
 function ElementPanel({ el, onDone, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText, onToggleLabel, onCutout, onTogglePlain }: PanelProps) {
   const shell =
-    "order-3 w-full rounded-2xl border border-linea bg-papel p-4 lg:order-none lg:sticky lg:top-4 lg:w-72 lg:shrink-0";
+    "order-3 w-full rounded-2xl border border-linea bg-papel p-4 lg:order-none lg:max-h-[calc(100dvh-190px)] lg:w-72 lg:shrink-0 lg:overflow-y-auto";
   if (!el) {
     return (
       <aside className={shell} aria-label="Ayuda">
@@ -740,6 +772,14 @@ function ScissorsIcon() {
       <circle cx="6" cy="6" r="3" />
       <circle cx="6" cy="18" r="3" />
       <path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12" />
+    </svg>
+  );
+}
+
+function RefreshIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5" />
     </svg>
   );
 }

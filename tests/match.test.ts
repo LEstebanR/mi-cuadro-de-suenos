@@ -40,3 +40,14 @@ test("no repite si hay alternativas", () => {
 test("cenar con amigos → foto de la cena", () => {
   expect(cat("Cenar con mis amigos cada mes").id).toBe("cena-amigos");
 });
+
+test("destinos frecuentes", () => {
+  expect(cat("Conocer París con mi pareja").id).toBe("paris");
+  expect(cat("Viajar a Japón").id).toBe("japon");
+  expect(cat("Ir a Machu Picchu").id).toBe("machu-picchu");
+  expect(cat("Vacaciones en Cancún").id).toBe("tulum");
+  expect(cat("Correr una maratón en Buenos Aires").id).toBe("maraton");
+  expect(cat("Ver la aurora boreal").id).toBe("islandia");
+  expect(cat("Comprar un carro").id).toBe("moto");
+  expect(cat("Casarnos en 2027").id).toBe("anillos");
+});

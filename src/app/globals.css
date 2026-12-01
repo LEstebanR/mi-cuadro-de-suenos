@@ -36,3 +36,17 @@ body {
 dialog::backdrop {
   background: rgb(42 33 24 / 0.55);
 }
+
+/* confeti de la tarjeta «Feliz año» */
+@keyframes caer {
+  0% { translate: 0 0; rotate: 0deg; opacity: 1; }
+  100% { translate: 0 620px; rotate: 540deg; opacity: 0.9; }
+}
+.confeti {
+  animation-name: caer;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .confeti { animation: none; top: auto; bottom: 8px; }
+}

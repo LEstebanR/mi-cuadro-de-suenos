@@ -11,8 +11,6 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // sharp es nativo: que no lo empaquete
-  serverExternalPackages: ["sharp"],
 };
 
 export default nextConfig;

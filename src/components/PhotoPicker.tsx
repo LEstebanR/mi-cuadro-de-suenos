@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { compressImage, formatBytes } from "@/lib/compress";
+import { addLocalPhoto } from "@/lib/local-photos";
 import { normalize } from "@/lib/match";
 import { CATEGORIES, type Photo } from "@/lib/types";
 
@@ -11,11 +12,12 @@ interface Props {
   photos: Photo[];
   usedIds: Set<string>;
   onPick: (photo: Photo) => void;
-  onUploaded: (photo: Photo) => void;
+  onAdded: (photo: Photo) => void;
+  onDeleteLocal: (photo: Photo) => void;
   onClose: () => void;
 }
 
-export default function PhotoPicker({ open, title, photos, usedIds, onPick, onUploaded, onClose }: Props) {
+export default function PhotoPicker({ open, title, photos, usedIds, onPick, onAdded, onDeleteLocal, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<"catalogo" | "subir">("catalogo");
   const [query, setQuery] = useState("");
@@ -58,7 +60,7 @@ export default function PhotoPicker({ open, title, photos, usedIds, onPick, onUp
           {(
             [
               ["catalogo", "Elegir del catálogo"],
-              ["subir", "Subir una foto"],
+              ["subir", "Usar una foto mía"],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -85,7 +87,7 @@ export default function PhotoPicker({ open, title, photos, usedIds, onPick, onUp
               className="min-h-11 rounded-xl border border-linea bg-white px-4"
             />
             <div className="flex flex-wrap gap-1.5" aria-label="Filtrar por categoría">
-              {[{ id: "todas", label: "Todas" }, ...CATEGORIES].map((c) => (
+              {[{ id: "todas", label: "Todas" }, ...(photos.some((p) => p.local) ? [{ id: "mias", label: "Mis fotos" }] : []), ...CATEGORIES].map((c) => (
                 <button
                   key={c.id}
                   type="button"
@@ -102,13 +104,13 @@ export default function PhotoPicker({ open, title, photos, usedIds, onPick, onUp
                 <p className="py-10 text-center text-tinta-suave">
                   No hay fotos con esa búsqueda.{" "}
                   <button type="button" className="font-semibold text-tomate underline" onClick={() => setTab("subir")}>
-                    Sube la tuya
+                    Usa una foto tuya
                   </button>
                 </p>
               ) : (
                 <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                   {filtered.map((p) => (
-                    <li key={p.id}>
+                    <li key={p.id} className="relative">
                       <button
                         type="button"
                         onClick={() => onPick(p)}
@@ -119,10 +121,21 @@ export default function PhotoPicker({ open, title, photos, usedIds, onPick, onUp
                         {usedIds.has(p.id) && (
                           <span className="absolute top-1.5 left-1.5 rounded-full bg-tinta/85 px-2 py-0.5 text-xs text-papel">En tu cuadro</span>
                         )}
-                        {p.uploaded && (
-                          <span className="absolute right-1.5 bottom-1.5 rounded-full bg-mostaza px-2 py-0.5 text-xs font-semibold text-tinta">Comunidad</span>
+                        {p.local && (
+                          <span className="absolute right-1.5 bottom-1.5 rounded-full bg-mostaza px-2 py-0.5 text-xs font-semibold text-tinta">Tuya</span>
                         )}
                       </button>
+                      {p.local && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteLocal(p)}
+                          aria-label="Borrar esta foto de tu dispositivo"
+                          title="Borrar de tu dispositivo"
+                          className="absolute top-1.5 right-1.5 grid size-9 place-items-center rounded-full bg-tinta/85 text-sm text-papel hover:bg-tomate"
+                        >
+                          ✕
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -130,148 +143,58 @@ export default function PhotoPicker({ open, title, photos, usedIds, onPick, onUp
             </div>
           </div>
         ) : (
-          <UploadForm onUploaded={onUploaded} />
+          <LocalPhotoForm onAdded={onAdded} />
         )}
       </div>
     </dialog>
   );
 }
 
-function UploadForm({ onUploaded }: { onUploaded: (p: Photo) => void }) {
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [compressed, setCompressed] = useState<{ blob: Blob; width: number; height: number } | null>(null);
-  const [description, setDescription] = useState("");
-  const [cats, setCats] = useState<string[]>([]);
-  const [tags, setTags] = useState("");
-  const [author, setAuthor] = useState("");
-  const [consent, setConsent] = useState(false);
+function LocalPhotoForm({ onAdded }: { onAdded: (p: Photo) => void }) {
   const [status, setStatus] = useState<{ kind: "idle" | "working" | "error"; msg?: string }>({ kind: "idle" });
-
-  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
+  const [info, setInfo] = useState<string | null>(null);
 
   const onFile = async (f: File | null) => {
-    setFile(f);
-    setCompressed(null);
-    setPreview(f ? URL.createObjectURL(f) : null);
     if (!f) return;
-    setStatus({ kind: "working", msg: "Comprimiendo…" });
+    setStatus({ kind: "working", msg: "Preparando tu foto…" });
     try {
-      setCompressed(await compressImage(f));
+      const { blob, width, height } = await compressImage(f);
+      const photo = await addLocalPhoto(blob, width, height, f.name);
+      setInfo(`${formatBytes(f.size)} → ${formatBytes(blob.size)}`);
       setStatus({ kind: "idle" });
+      onAdded(photo);
     } catch {
-      setStatus({ kind: "error", msg: "No pudimos leer esa imagen. Prueba con un JPG, PNG o WebP." });
+      setStatus({ kind: "error", msg: "No pudimos usar esa imagen. Prueba con un JPG, PNG o WebP." });
     }
   };
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!compressed) return;
-    setStatus({ kind: "working", msg: "Subiendo…" });
-    const fd = new FormData();
-    fd.set("file", compressed.blob, compressed.blob.type === "image/webp" ? "foto.webp" : "foto.jpg");
-    fd.set("description", description);
-    cats.forEach((c) => fd.append("categories", c));
-    fd.set("tags", tags);
-    fd.set("author", author);
-    fd.set("consent", consent ? "si" : "no");
-    try {
-      const res = await fetch("/api/photos", { method: "POST", body: fd });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "No se pudo subir la foto.");
-      onUploaded(data.photo as Photo);
-      setStatus({ kind: "idle" });
-    } catch (err) {
-      setStatus({ kind: "error", msg: err instanceof Error ? err.message : "No se pudo subir la foto." });
-    }
-  };
-
-  const ready = compressed && description.trim().length >= 3 && cats.length > 0 && consent && status.kind !== "working";
 
   return (
-    <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3 pb-5 sm:px-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3 pb-5 sm:px-6">
       <p className="text-sm text-tinta-suave">
-        ¿No encontraste una foto que te represente? Súbela y descríbela: quedará en el catálogo para que otras personas también la usen.
+        Elige una imagen de tu celular o computador. Se guarda solo en este navegador: no se sube a ningún servidor y nadie más la ve.
       </p>
-      <div className="grid gap-4 sm:grid-cols-[220px_1fr]">
-        <label className="relative grid aspect-[4/3] cursor-pointer place-items-center overflow-hidden rounded-xl border-2 border-dashed border-linea bg-white text-center text-sm text-tinta-suave hover:border-tinta-suave">
-          {preview ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt="Vista previa de la foto elegida" className="absolute inset-0 h-full w-full object-cover" />
-          ) : (
-            <span className="px-4">
-              <strong className="block text-tinta">Elegir imagen</strong>JPG, PNG o WebP
-            </span>
-          )}
-          <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
-        </label>
-        <div className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            Descripción
-            <input
-              required
-              minLength={3}
-              maxLength={140}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Ej.: Atardecer en el desierto de la Tatacoa"
-              className="min-h-11 rounded-xl border border-linea bg-white px-3 font-normal"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            Palabras clave <span className="font-normal text-tinta-suave">(opcional, separadas por comas)</span>
-            <input
-              value={tags}
-              onChange={(e) => setTags(e.target.value)}
-              placeholder="desierto, colombia, viajar"
-              className="min-h-11 rounded-xl border border-linea bg-white px-3 font-normal"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            Crédito <span className="font-normal text-tinta-suave">(opcional: tu nombre o el de quien tomó la foto)</span>
-            <input value={author} maxLength={80} onChange={(e) => setAuthor(e.target.value)} className="min-h-11 rounded-xl border border-linea bg-white px-3 font-normal" />
-          </label>
-        </div>
-      </div>
-
-      {file && compressed && (
-        <p className="text-sm text-tinta-suave">
-          Comprimida para subir: {formatBytes(file.size)} → <strong className="text-tinta">{formatBytes(compressed.blob.size)}</strong> ({compressed.width} × {compressed.height} px)
-        </p>
-      )}
-
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-semibold">Categorías</legend>
-        <div className="flex flex-wrap gap-1.5">
-          {CATEGORIES.map((c) => {
-            const on = cats.includes(c.id);
-            return (
-              <label key={c.id} className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-sm ${on ? "border-tinta bg-tinta text-papel" : "border-linea bg-white"}`}>
-                <input type="checkbox" className="sr-only" checked={on} onChange={() => setCats(on ? cats.filter((x) => x !== c.id) : [...cats, c.id])} />
-                {c.label}
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-5 accent-tomate" />
-        <span>Confirmo que tengo derecho a compartir esta imagen, que no muestra contenido ofensivo ni datos privados, y que cualquier persona podrá usarla en su cuadro.</span>
+      <label className="grid min-h-48 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-linea bg-white px-4 text-center text-sm text-tinta-suave hover:border-tinta-suave">
+        <span>
+          <strong className="block text-base text-tinta">{status.kind === "working" ? status.msg : "Elegir imagen"}</strong>
+          JPG, PNG o WebP
+        </span>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          disabled={status.kind === "working"}
+          onChange={(e) => {
+            void onFile(e.target.files?.[0] ?? null);
+            e.target.value = "";
+          }}
+        />
       </label>
-
+      {info && <p className="text-sm text-tinta-suave">Optimizada para el cuadro: {info}</p>}
       {status.kind === "error" && (
         <p role="alert" className="rounded-lg bg-tomate/10 px-3 py-2 text-sm font-semibold text-tomate-oscuro">
           {status.msg}
         </p>
       )}
-
-      <div className="flex items-center gap-3">
-        <button type="submit" disabled={!ready} className="min-h-12 rounded-full bg-tomate px-6 font-semibold text-papel hover:bg-tomate-oscuro disabled:cursor-not-allowed disabled:opacity-45">
-          Subir y usar
-        </button>
-        {status.kind === "working" && <span aria-live="polite" className="text-sm text-tinta-suave">{status.msg}</span>}
-      </div>
-    </form>
+    </div>
   );
 }

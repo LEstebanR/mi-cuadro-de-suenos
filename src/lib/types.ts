@@ -15,7 +15,7 @@ export const CATEGORY_IDS = CATEGORIES.map((c) => c.id) as CategoryId[];
 
 export interface Photo {
   id: string;
-  /** Ruta local (/photos/…) o endpoint propio (/api/photos/…). Siempre mismo origen. */
+  /** Ruta del catálogo (/photos/…) o blob: de una foto propia. Siempre mismo origen. */
   src: string;
   width: number;
   height: number;
@@ -26,7 +26,8 @@ export interface Photo {
   source: string | null;
   license: string;
   licenseUrl: string | null;
-  uploaded?: boolean;
+  /** foto propia guardada solo en este navegador (IndexedDB), nunca se sube */
+  local?: boolean;
 }
 
 export type Format = "vertical" | "horizontal";
@@ -120,6 +121,7 @@ export interface TextElement extends BaseElement {
 export type BoardElement = GoalElement | PhotoElement | TextElement;
 
 export const BACKGROUNDS = [
+  { id: "blanco", label: "Blanco", swatch: "#ffffff" },
   { id: "carton", label: "Cartón", swatch: "#d9c5a3" },
   { id: "corcho", label: "Corcho", swatch: "#b98a56" },
   { id: "crema", label: "Papel crema", swatch: "#f3ead8" },

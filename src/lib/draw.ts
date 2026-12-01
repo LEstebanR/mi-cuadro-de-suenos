@@ -136,7 +136,7 @@ interface PaperSpec {
   vignette: string;
 }
 
-const PAPERS: Record<BackgroundId, PaperSpec> = {
+const PAPERS: Record<Exclude<BackgroundId, "blanco">, PaperSpec> = {
   carton: { rgb: [217, 197, 163], grain: 34, grainAlpha: 0.55, fibers: 700, fiberDark: "rgba(120,90,50,0.10)", fiberLight: "rgba(255,245,225,0.14)", vignette: "rgba(70,40,10,0.28)" },
   corcho: { rgb: [185, 138, 86], grain: 60, grainAlpha: 0.7, fibers: 0, fiberDark: "", fiberLight: "", vignette: "rgba(60,30,5,0.32)" },
   crema: { rgb: [243, 234, 216], grain: 14, grainAlpha: 0.5, fibers: 500, fiberDark: "rgba(150,120,80,0.07)", fiberLight: "rgba(255,255,255,0.25)", vignette: "rgba(120,90,40,0.16)" },
@@ -150,7 +150,19 @@ export function getBackground(format: Format, bg: BackgroundId = "carton"): HTML
   const key = `${format}:${bg}`;
   const cached = bgCache.get(key);
   if (cached) return cached;
-  const spec = PAPERS[bg] ?? PAPERS.carton;
+  if (bg === "blanco") {
+    // blanco puro, sin textura
+    const { w, h } = CANVAS_SIZES[format];
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+    bgCache.set(key, c);
+    return c;
+  }
+  const spec = PAPERS[bg as Exclude<BackgroundId, "blanco">] ?? PAPERS.carton;
   const { w, h } = CANVAS_SIZES[format];
   const c = document.createElement("canvas");
   c.width = w;
