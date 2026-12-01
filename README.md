@@ -21,7 +21,7 @@ bun test         # pruebas del selector de fotos
 
 ## Fotos
 
-- **Catálogo incluido** (`public/photos`, datos en `src/lib/catalog.ts`): 70 fotos de Wikimedia Commons —entre ellas 17 destinos de viaje frecuentes (París, Nueva York, Roma, Machu Picchu, Cancún/Tulum, Cartagena, Buenos Aires, Japón…)— más 3 paisajes neutros. Todas con licencia que permite uso y redistribución (dominio público, CC0, CC BY o CC BY-SA). Autor, fuente y licencia de cada una están en «Créditos de las fotos» (pie de página). Las licencias se tomaron de los metadatos de Commons; no se revisó cada archivo a mano.
+- **Catálogo incluido** (`public/photos`, datos en `src/lib/catalog.ts`): 87 fotos de Wikimedia Commons —entre ellas 17 destinos de viaje frecuentes (París, Nueva York, Roma, Machu Picchu, Cancún/Tulum, Cartagena, Buenos Aires, Japón…)— más 3 paisajes neutros. Todas con licencia que permite uso y redistribución (dominio público, CC0, CC BY o CC BY-SA). Autor, fuente y licencia de cada una están en «Créditos de las fotos» (pie de página). Las licencias se tomaron de los metadatos de Commons; no se revisó cada archivo a mano.
 - **Fotos propias**: con «+ Foto → Usar una foto mía» cualquiera puede usar una imagen de su dispositivo. Se comprime en el navegador (lado mayor ≤ 1600 px) y se guarda solo en ese navegador (IndexedDB). No se sube a ningún servidor ni la ven otras personas.
 
 ## Recorte de silueta

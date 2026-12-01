@@ -99,6 +99,8 @@ export default function DreamBoardApp() {
   const [newGoal, setNewGoal] = useState("");
 
   const [goalsOpen, setGoalsOpen] = useState(true);
+  /** alto del lienzo en pantalla: en horizontal (escritorio) los paneles de la izquierda lo igualan */
+  const [canvasH, setCanvasH] = useState(0);
   /** hoja de opciones en celular: abierta solo para la pieza que la pidió */
   const [sheetFor, setSheetFor] = useState<string | null>(null);
 
@@ -591,6 +593,7 @@ export default function DreamBoardApp() {
           <ElementPanel
             key={`d-${selected.id}`}
             variant="desktop"
+            matchHeight={format === "horizontal" && canvasH > 0 ? canvasH : undefined}
             el={selected}
             onDone={() => setSelectedId(null)}
             onChangePhoto={changePhoto}
@@ -609,7 +612,8 @@ export default function DreamBoardApp() {
         {goalsOpen || !hasGoals ? (
           <section
             aria-labelledby="goals-title"
-            className={`order-2 rounded-xl border border-linea bg-papel p-4 sm:p-5 lg:order-none lg:max-h-full lg:w-[300px] lg:shrink-0 lg:overflow-y-auto ${hasGoals ? "" : "order-1"} ${selected ? "lg:hidden" : ""}`}
+            style={format === "horizontal" && hasGoals && canvasH > 0 ? ({ "--alto-lienzo": `${canvasH}px` } as React.CSSProperties) : undefined}
+            className={`order-2 rounded-xl border border-linea bg-papel p-4 sm:p-5 lg:order-none lg:max-h-full lg:w-[300px] lg:shrink-0 lg:overflow-y-auto lg:[height:var(--alto-lienzo,auto)] ${hasGoals ? "" : "order-1"} ${selected ? "lg:hidden" : ""}`}
           >
             <div className="flex items-center gap-2">
               <h2 id="goals-title" className="font-display text-lg font-bold">
@@ -804,6 +808,7 @@ export default function DreamBoardApp() {
               onMove={move}
               onScale={scaleFrom}
               onRotateTo={rotateTo}
+              onDisplayHeight={setCanvasH}
             />
           </div>
         </section>
@@ -891,8 +896,10 @@ export default function DreamBoardApp() {
 
 interface PanelProps {
   el: BoardElement;
-  /** desktop: tarjeta flotante a la derecha · sheet: hoja inferior en celular */
+  /** desktop: columna izquierda en escritorio · sheet: hoja inferior en celular */
   variant: "desktop" | "sheet";
+  /** alto fijo (px) para igualar el lienzo horizontal */
+  matchHeight?: number;
   onDone: () => void;
   onChangePhoto: (id: string) => void;
   onChoosePhoto: (id: string) => void;
@@ -907,7 +914,7 @@ interface PanelProps {
   onTogglePlain: (id: string) => void;
 }
 
-function ElementPanel({ el, variant, onDone, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText, onToggleLabel, onCutout, onTogglePlain }: PanelProps) {
+function ElementPanel({ el, variant, matchHeight, onDone, onChangePhoto, onChoosePhoto, onResize, onRotate, onRemove, onFont, onColor, onText, onToggleLabel, onCutout, onTogglePlain }: PanelProps) {
   const shell =
     variant === "desktop" // columna izquierda en escritorio
       ? "panel-in hidden max-h-full w-[300px] shrink-0 overflow-y-auto rounded-xl border border-linea bg-papel p-4 lg:block"
@@ -915,7 +922,7 @@ function ElementPanel({ el, variant, onDone, onChangePhoto, onChoosePhoto, onRes
   const chip = "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-sm font-semibold hover:bg-crema";
   const label = el.kind === "goal" ? "Propósito" : el.kind === "photo" ? "Foto" : "Texto";
   return (
-    <aside aria-label={`Opciones: ${label}`} className={shell}>
+    <aside aria-label={`Opciones: ${label}`} className={shell} style={variant === "desktop" && matchHeight ? { height: matchHeight } : undefined}>
       {variant === "sheet" && <span aria-hidden className="mx-auto mb-3 block h-1 w-10 rounded-full bg-tinta/15" />}
       <div className="flex items-center gap-2">
         <h3 className="font-display text-lg font-bold">{label}</h3>

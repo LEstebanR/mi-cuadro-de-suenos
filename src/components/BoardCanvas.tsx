@@ -27,6 +27,8 @@ interface Props {
   onRotateTo: (id: string, deg: number) => void;
   /** cuadro de ejemplo: solo se muestra, no se edita */
   readOnly?: boolean;
+  /** alto del lienzo en pantalla (para igualar paneles vecinos) */
+  onDisplayHeight?: (h: number) => void;
 }
 
 type Drag =
@@ -34,7 +36,7 @@ type Drag =
   | { mode: "scale"; id: string; base: number; startDist: number; cx: number; cy: number; pointerId: number }
   | { mode: "pinch"; id: string; base: number; baseRot: number; startDist: number; startAngle: number; pointerId: number };
 
-export default function BoardCanvas({ board, format, photos, images, renderKey, selectedId, onSelect, onGrab, onMove, onScale, onRotateTo, readOnly = false }: Props) {
+export default function BoardCanvas({ board, format, photos, images, renderKey, selectedId, onSelect, onGrab, onMove, onScale, onRotateTo, readOnly = false, onDisplayHeight }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boxesRef = useRef<HitBox[]>([]);
   const dragRef = useRef<Drag | null>(null);
@@ -53,10 +55,14 @@ export default function BoardCanvas({ board, format, photos, images, renderKey, 
   useEffect(() => {
     const el = canvasRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setCssWidth(el.getBoundingClientRect().width));
+    const ro = new ResizeObserver(() => {
+      const r = el.getBoundingClientRect();
+      setCssWidth(r.width);
+      onDisplayHeight?.(r.height);
+    });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [onDisplayHeight]);
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext("2d");

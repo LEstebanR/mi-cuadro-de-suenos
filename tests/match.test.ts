@@ -48,15 +48,33 @@ test("destinos frecuentes", () => {
   expect(cat("Vacaciones en Cancún").id).toBe("tulum");
   expect(cat("Correr una maratón en Buenos Aires").id).toBe("maraton");
   expect(cat("Ver la aurora boreal").id).toBe("islandia");
-  expect(cat("Comprar un carro").id).toBe("moto");
+  expect(cat("Comprar un carro").id).toBe("volante");
   expect(cat("Casarnos en 2027").id).toBe("anillos");
 });
 
-import { parseLines } from "../src/lib/board";
+import { createGoals, emptyBoard, parseLines } from "../src/lib/board";
 
 test("varios sueños separados por coma, punto y coma o línea", () => {
   expect(parseLines("Viajar a Japón, leer 12 libros; correr una maratón")).toEqual(["Viajar a Japón", "leer 12 libros", "correr una maratón"]);
   expect(parseLines("1. Aprender inglés\n2) Adoptar un perro, comprar casa")).toEqual(["Aprender inglés", "Adoptar un perro", "comprar casa"]);
   expect(parseLines("Ahorrar 1,5 millones, viajar")).toEqual(["Ahorrar 1,5 millones", "viajar"]);
   expect(parseLines(" , ,; ")).toEqual([]);
+});
+
+test("gimnasio y otros propósitos frecuentes", () => {
+  expect(cat("Ir al gimnasio 4 veces por semana").categories).toContain("deporte");
+  expect(cat("Inscribirme al gimnasio").id).toBe("sala-gimnasio");
+  expect(cat("Levantar pesas").id).toBe("peso-muerto");
+  expect(cat("Bajar de peso").id).toMatch(/medidas|cinta-correr|gimnasio/);
+  expect(cat("Hacer ejercicio en casa").id).toBe("kettlebell");
+  expect(cat("Aprender a programar").id).toBe("codigo");
+  expect(cat("Aprender a bailar salsa").id).toBe("baile");
+  expect(cat("Dormir mejor").id).toBe("habitacion");
+  expect(cat("Comprar una moto").id).toBe("moto");
+});
+
+test("varios propósitos de gimnasio reciben fotos distintas", () => {
+  const b = createGoals(emptyBoard(), ["Ir al gimnasio", "Levantar pesas", "Hacer cardio", "Entrenar en casa"], BUILTIN_PHOTOS);
+  const ids = b.elements.filter((e) => e.kind === "goal").map((e) => (e as { photoId: string }).photoId);
+  expect(new Set(ids).size).toBe(ids.length);
 });

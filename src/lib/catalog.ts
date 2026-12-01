@@ -730,10 +730,7 @@ export const BUILTIN_PHOTOS: Photo[] = [
       "agua",
       "tomar agua",
       "dejar de fumar",
-      "dejar el alcohol",
-      "dormir",
-      "dormir mejor",
-      "descansar"
+      "dejar el alcohol"
     ],
     "author": "HaJunkiyada",
     "source": "https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Fresh_chopped_salad_vegetables_before_mixing.jpg",
@@ -1695,19 +1692,407 @@ export const BUILTIN_PHOTOS: Photo[] = [
       "moto",
       "motocicleta",
       "comprar moto",
-      "carro",
-      "comprar carro",
-      "comprar un carro",
-      "auto",
-      "coche",
-      "vehiculo",
-      "licencia de conducir",
-      "aprender a manejar",
-      "manejar"
+      "comprar una moto",
+      "motociclismo"
     ],
     "author": "Jacek Halicki",
     "source": "https://commons.wikimedia.org/wiki/File:2016_Yamaha_XV1600_Wild_Star.jpg",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "peso-muerto",
+    "src": "/photos/peso-muerto.jpg",
+    "width": 1100,
+    "height": 734,
+    "alt": "Persona levantando una barra con discos en el gimnasio",
+    "categories": [
+      "deporte"
+    ],
+    "tags": [
+      "levantar pesas",
+      "pesas",
+      "peso muerto",
+      "sentadilla",
+      "powerlifting",
+      "fuerza",
+      "ganar musculo",
+      "masa muscular",
+      "levantar"
+    ],
+    "author": "Nenad Stojkovic",
+    "source": "https://commons.wikimedia.org/wiki/File:Fit_young_man_doing_deadlift_exercise_in_gym.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+    "id": "barra-hombre",
+    "src": "/photos/barra-hombre.jpg",
+    "width": 880,
+    "height": 1100,
+    "alt": "Hombre preparando un levantamiento de barra",
+    "categories": [
+      "deporte"
+    ],
+    "tags": [
+      "crossfit",
+      "entrenamiento funcional",
+      "halterofilia",
+      "ponerme fuerte",
+      "musculo",
+      "musculos"
+    ],
+    "author": "FactNoter",
+    "source": "https://commons.wikimedia.org/wiki/File:Alessio_Pavone_deadlift_European_Championship2022.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "barra-mujer",
+    "src": "/photos/barra-mujer.jpg",
+    "width": 1100,
+    "height": 743,
+    "alt": "Mujer levantando una barra en un rack de gimnasio",
+    "categories": [
+      "deporte"
+    ],
+    "tags": [
+      "entrenar fuerza",
+      "tonificar",
+      "gluteos",
+      "piernas",
+      "ponerme en forma",
+      "entrenar"
+    ],
+    "author": "U.S. Air Force photo by Airman 1st Class Jovante Johnson",
+    "source": "https://commons.wikimedia.org/wiki/File:Watch_me_lift_(5047995).jpg",
+    "license": "Public domain",
+    "licenseUrl": null
+  },
+  {
+    "id": "sala-gimnasio",
+    "src": "/photos/sala-gimnasio.jpg",
+    "width": 1100,
+    "height": 733,
+    "alt": "Sala de gimnasio con máquinas de ejercicio",
+    "categories": [
+      "deporte"
+    ],
+    "tags": [
+      "ir al gimnasio",
+      "inscribirme al gimnasio",
+      "entrar al gimnasio",
+      "gimnasio",
+      "gym",
+      "maquinas",
+      "membresia",
+      "rutina",
+      "rutina de ejercicio"
+    ],
+    "author": "Shixart1985",
+    "source": "https://commons.wikimedia.org/wiki/File:Interior_of_new_modern_gym_with_equipment.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+    "id": "kettlebell",
+    "src": "/photos/kettlebell.jpg",
+    "width": 1100,
+    "height": 825,
+    "alt": "Kettlebell negra de 6 kg sobre el piso",
+    "categories": [
+      "deporte"
+    ],
+    "tags": [
+      "kettlebell",
+      "pesa rusa",
+      "entrenar en casa",
+      "ejercicio en casa",
+      "rutina en casa",
+      "hacer ejercicio en casa"
+    ],
+    "author": "Richardkiwi",
+    "source": "https://commons.wikimedia.org/wiki/File:Kettlebell_voor_fitness_6_kg.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "cinta-correr",
+    "src": "/photos/cinta-correr.jpg",
+    "width": 1100,
+    "height": 734,
+    "alt": "Persona caminando en una cinta del gimnasio",
+    "categories": [
+      "deporte"
+    ],
+    "tags": [
+      "cardio",
+      "caminadora",
+      "trotadora",
+      "cinta",
+      "quemar grasa",
+      "perder peso",
+      "adelgazar"
+    ],
+    "author": "Shixart1985",
+    "source": "https://commons.wikimedia.org/wiki/File:Young_blonde_woman_running_on_a_treadmill_in_the_gym_closeup.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+    "id": "medidas",
+    "src": "/photos/medidas.jpg",
+    "width": 1100,
+    "height": 733,
+    "alt": "Persona midiendo la cintura con una cinta métrica",
+    "categories": [
+      "bienestar"
+    ],
+    "tags": [
+      "bajar de peso",
+      "bajar kilos",
+      "kilos",
+      "medidas",
+      "cintura",
+      "peso ideal",
+      "bajar de talla"
+    ],
+    "author": "Department of Defense. American Forces Information Service. Defense Visual Information Center. 1994",
+    "source": "https://commons.wikimedia.org/wiki/File:US_Air_Force_(USAF)_Lieutenant_(LT)_Jason_Wood,_Physical_Training_Leader_(PTL),_347th_Communications_Squadron_(CS),_Moody_Air_Force_Base_(AFB),_Georgia_(GA),_measures_the_waist_of_a_-_DPLA_-_cf4b437ae7a07ff4e2f83e8647b3c22b.jpeg",
+    "license": "Public domain",
+    "licenseUrl": null
+  },
+  {
+    "id": "habitacion",
+    "src": "/photos/habitacion.jpg",
+    "width": 1100,
+    "height": 825,
+    "alt": "Habitación luminosa con cama de dosel",
+    "categories": [
+      "bienestar"
+    ],
+    "tags": [
+      "dormir",
+      "dormir mejor",
+      "dormir 8 horas",
+      "descansar",
+      "descanso",
+      "sueño",
+      "acostarme temprano"
+    ],
+    "author": "Basile Morin",
+    "source": "https://commons.wikimedia.org/wiki/File:Canopy_bed_of_Amantaka_Suite_in_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "volante",
+    "src": "/photos/volante.jpg",
+    "width": 825,
+    "height": 1100,
+    "alt": "Volante de madera de un auto clásico",
+    "categories": [
+      "finanzas"
+    ],
+    "tags": [
+      "carro",
+      "comprar carro",
+      "comprar un carro",
+      "mi primer carro",
+      "auto",
+      "coche",
+      "vehiculo",
+      "licencia de conducir",
+      "aprender a manejar",
+      "manejar",
+      "conducir"
+    ],
+    "author": "Dietmar Rabich",
+    "source": "https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_-Oldtimertreffen-,_Austin-Healey_Sprite_--_2004_--_1.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "baile",
+    "src": "/photos/baile.jpg",
+    "width": 1100,
+    "height": 825,
+    "alt": "Pareja bailando en un escenario",
+    "categories": [
+      "aprendizaje"
+    ],
+    "tags": [
+      "bailar",
+      "baile",
+      "aprender a bailar",
+      "salsa",
+      "bachata",
+      "tango",
+      "clases de baile"
+    ],
+    "author": "Glen Bowman from Newcastle, England",
+    "source": "https://commons.wikimedia.org/wiki/File:Salsa_band_and_salsa_dancing_-_Fatacil_Agriculture_and_Tourism_Fair_-_Lagoa_-_The_Algarve,_Portugal_(1469449571).jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+    "id": "campamento",
+    "src": "/photos/campamento.jpg",
+    "width": 1100,
+    "height": 749,
+    "alt": "Carpa en un bosque al atardecer",
+    "categories": [
+      "viajes"
+    ],
+    "tags": [
+      "acampar",
+      "camping",
+      "campamento",
+      "carpa",
+      "dormir en la naturaleza",
+      "glamping"
+    ],
+    "author": "Trougnouf (Benoit Brummer)",
+    "source": "https://commons.wikimedia.org/wiki/File:Tent_camping_along_the_Sulayr_trail_in_La_Taha,_Sierra_Nevada_National_Park_(DSCF5147).jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  {
+    "id": "surf",
+    "src": "/photos/surf.jpg",
+    "width": 1100,
+    "height": 733,
+    "alt": "Surfista bajando una ola",
+    "categories": [
+      "deporte"
+    ],
+    "tags": [
+      "surf",
+      "surfear",
+      "aprender a surfear",
+      "olas",
+      "tabla"
+    ],
+    "author": "Freddy Sinarahua",
+    "source": "https://commons.wikimedia.org/wiki/File:Henry_Espinoza_Panta_smashing_a_wave_at_Lobitos.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "esqui",
+    "src": "/photos/esqui.jpg",
+    "width": 1100,
+    "height": 733,
+    "alt": "Esquiadores bajando una pista nevada",
+    "categories": [
+      "deporte"
+    ],
+    "tags": [
+      "esquiar",
+      "esqui",
+      "snowboard",
+      "nieve",
+      "ir a la nieve",
+      "montana nevada"
+    ],
+    "author": "DimiTalen",
+    "source": "https://commons.wikimedia.org/wiki/File:Sarenne_piste_along_the_river,_Le_Freney-d%27Oisans,_2026_(2).jpg",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  {
+    "id": "concierto",
+    "src": "/photos/concierto.jpg",
+    "width": 1100,
+    "height": 734,
+    "alt": "Público en un concierto con luces sobre el escenario",
+    "categories": [
+      "relaciones"
+    ],
+    "tags": [
+      "concierto",
+      "conciertos",
+      "festival",
+      "ir a un concierto",
+      "musica en vivo",
+      "show"
+    ],
+    "author": "PinkBeachPlanet",
+    "source": "https://commons.wikimedia.org/wiki/File:Beach-Please-2022-crowd-stage-lights-night-performance.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "codigo",
+    "src": "/photos/codigo.jpg",
+    "width": 1100,
+    "height": 1039,
+    "alt": "Pantalla con código de programación",
+    "categories": [
+      "aprendizaje"
+    ],
+    "tags": [
+      "programar",
+      "programacion",
+      "aprender a programar",
+      "codigo",
+      "desarrollador",
+      "tecnologia",
+      "inteligencia artificial",
+      "python",
+      "javascript"
+    ],
+    "author": "Slashme",
+    "source": "https://commons.wikimedia.org/wiki/File:RustCodeOnScreen.jpg",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  {
+    "id": "voluntariado",
+    "src": "/photos/voluntariado.jpg",
+    "width": 1100,
+    "height": 825,
+    "alt": "Dos voluntarias con camisetas amarillas ayudando",
+    "categories": [
+      "relaciones"
+    ],
+    "tags": [
+      "voluntariado",
+      "voluntario",
+      "voluntaria",
+      "ayudar",
+      "ayudar a otros",
+      "donar",
+      "fundacion",
+      "causa social"
+    ],
+    "author": "ALA TechSource from Chicago, USA",
+    "source": "https://commons.wikimedia.org/wiki/File:Leslie_Helping_out_a_Volunteer_Librarian_(173981383).jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  {
+    "id": "pintura",
+    "src": "/photos/pintura.jpg",
+    "width": 1100,
+    "height": 647,
+    "alt": "Tubos de pintura, paleta y pinceles",
+    "categories": [
+      "aprendizaje"
+    ],
+    "tags": [
+      "pintar",
+      "pintura",
+      "acuarela",
+      "dibujar",
+      "dibujo",
+      "arte",
+      "clases de arte",
+      "oleo"
+    ],
+    "author": "Jeff Dahl",
+    "source": "https://commons.wikimedia.org/wiki/File:Gouache.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
   }
 ];
